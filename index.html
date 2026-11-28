@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MegaSaver</title>
+<meta name="theme-color" content="#111111">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MegaSaver">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
+<style>
+  html { background: #111111; }
+  body { padding-top: calc(28px + env(safe-area-inset-top)); }
+  @media (max-width: 640px) { body { padding-top: calc(20px + env(safe-area-inset-top)); } }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* Graphite & Copper theme */
+    --ink: #111111; --panel: #191919; --panel-2: #222222;
+    --line: rgba(208,138,92,.14); --line-strong: rgba(208,138,92,.32);
+    --gold: #d08a5c; --gold-soft: #f2d2bb;
+    --text: #ececec; --muted: #9a9a9a; --faint: #686868;
+    --green: #52b08b; --green-dim: rgba(82,176,139,.15);
+    --red: #d4544c; --red-dim: rgba(212,84,76,.15);
+    --amber: #d9a25e; --amber-dim: rgba(217,162,94,.14);
+    --display: "Cormorant Garamond", Garamond, "Times New Roman", serif;
+    --sans: "Manrope", -apple-system, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--ink); color: var(--text); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+  body { padding: 28px 20px 80px; max-width: 1180px; margin: 0 auto; }
+  header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 26px; }
+  h1 { font-family: var(--display); font-weight: 600; font-size: 44px; letter-spacing: .5px; margin: 0; color: var(--gold-soft); line-height: 1; }
+  h1 em { color: var(--gold); font-style: italic; font-weight: 500; }
+  .sub { color: var(--muted); font-size: 13px; margin-top: 8px; letter-spacing: .3px; }
+  h2 { font-family: var(--display); font-weight: 600; font-size: 26px; margin: 0 0 4px; color: var(--gold-soft); }
+  .h2sub { color: var(--muted); font-size: 12.5px; margin-bottom: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 22px; }
+
+  /* KPI tiles */
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 14px; }
+  .kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px 18px 16px; }
+  .kpi .label { font-size: 11px; letter-spacing: 1.6px; text-transform: uppercase; color: var(--muted); }
+  .kpi .value { font-family: var(--display); font-size: 36px; font-weight: 600; margin-top: 6px; line-height: 1.05; color: var(--text); font-variant-numeric: tabular-nums; }
+  .kpi .note { font-size: 12px; color: var(--faint); margin-top: 6px; }
+  .kpi.hero { border-color: var(--line-strong); background: linear-gradient(160deg, var(--panel-2), var(--panel)); }
+  .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600; padding: 3px 9px; border-radius: 99px; margin-top: 8px; }
+  .pill.good { background: var(--green-dim); color: var(--green); }
+  .pill.bad { background: var(--red-dim); color: var(--red); }
+  .pill.warn { background: var(--amber-dim); color: var(--amber); }
+
+  /* chart */
+  .chart-wrap { position: relative; }
+  svg { display: block; width: 100%; overflow: visible; }
+  .grid line { stroke: var(--line); stroke-width: 1; }
+  .axis text { fill: var(--faint); font-size: 11px; font-family: var(--sans); }
+  .bar { fill: var(--gold); }
+  .bar.dim { opacity: .35; }
+  .hit { fill: transparent; cursor: pointer; }
+  .tip { position: absolute; pointer-events: none; background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: 10px; padding: 8px 11px; font-size: 12px; color: var(--text); white-space: nowrap; transform: translate(-50%, -110%); opacity: 0; transition: opacity .12s; box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+  .tip b { font-weight: 700; }
+  .tip .m { color: var(--muted); }
+
+  /* table */
+  .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { background: transparent; border: 1px solid var(--line-strong); color: var(--muted); font: 600 12.5px var(--sans); padding: 7px 13px; border-radius: 99px; cursor: pointer; }
+  .chip.on { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+  .chip .n { opacity: .7; font-weight: 500; margin-left: 4px; }
+  input.search { flex: 1; min-width: 180px; background: var(--panel-2); border: 1px solid var(--line); color: var(--text); font: 500 14px var(--sans); padding: 9px 13px; border-radius: 10px; outline: none; }
+  input.search:focus { border-color: var(--line-strong); }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th { text-align: left; font-size: 10.5px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--faint); font-weight: 600; padding: 0 10px 10px; border-bottom: 1px solid var(--line); }
+  td { padding: 12px 10px; border-bottom: 1px solid rgba(208,138,92,.08); vertical-align: top; }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover td { background: rgba(208,138,92,.06); }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td.item { max-width: 420px; }
+  .iname { color: var(--text); line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .imeta { color: var(--faint); font-size: 11.5px; margin-top: 3px; }
+  .muted { color: var(--faint); }
+  .status { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; white-space: nowrap; }
+  .status.sold { background: var(--green-dim); color: var(--green); }
+  .status.listed { background: var(--amber-dim); color: var(--amber); }
+  .status.stock { background: rgba(155,146,127,.14); color: var(--muted); }
+  .pos { color: var(--green); } .neg { color: var(--red); }
+  .more { display: block; margin: 16px auto 0; }
+
+  /* edit sheet */
+  .veil { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; align-items: flex-end; justify-content: center; z-index: 10; }
+  .veil.open { display: flex; }
+  .sheet { background: var(--panel); border: 1px solid var(--line-strong); border-radius: 20px 20px 0 0; width: 100%; max-width: 560px; padding: 22px 22px calc(22px + env(safe-area-inset-bottom)); }
+  @media (min-width: 700px) { .veil { align-items: center; } .sheet { border-radius: 20px; } }
+  .sheet h3 { font-family: var(--display); font-size: 22px; margin: 0 0 4px; color: var(--gold-soft); font-weight: 600; line-height: 1.2; }
+  .sheet .meta { color: var(--muted); font-size: 12.5px; margin-bottom: 18px; }
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .fields label { font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); display: block; }
+  .fields input { width: 100%; margin-top: 6px; background: var(--panel-2); border: 1px solid var(--line); color: var(--text); font: 600 17px var(--sans); padding: 11px 12px; border-radius: 10px; outline: none; }
+  .fields input:focus { border-color: var(--gold); }
+  .fields .full { grid-column: 1 / -1; }
+  .btns { display: flex; gap: 10px; margin-top: 18px; }
+  .btn { flex: 1; font: 700 14px var(--sans); padding: 13px; border-radius: 12px; cursor: pointer; border: 1px solid var(--line-strong); background: transparent; color: var(--text); }
+  .btn.primary { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+  .btn:disabled { opacity: .5; }
+  .btn-remove { display: block; width: 100%; margin-top: 12px; background: transparent; border: 0; color: var(--red); font: 600 13px var(--sans); padding: 10px; cursor: pointer; }
+  .preview { margin-top: 14px; font-size: 13px; color: var(--muted); }
+
+  /* collapsible sections */
+  .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+  .sec-head h2 { margin: 0; }
+  .chev { flex: none; width: 30px; height: 30px; border-radius: 99px; border: 1px solid var(--line-strong); display: grid; place-items: center; color: var(--gold); transition: transform .18s; }
+  .chev svg { width: 14px; height: 14px; }
+  .collapsed .chev { transform: rotate(-90deg); }
+  .sec-body { margin-top: 6px; }
+  .collapsed .sec-body { display: none; }
+  .sum-head { margin: 0 2px 10px; }
+  .sum-head .label { font-size: 11px; letter-spacing: 1.6px; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  .sum-wrap { margin-bottom: 14px; }
+  .sum-wrap.collapsed .sum-head { margin-bottom: 0; }
+  .sum-wrap .kpis { margin-bottom: 0; }
+  .kpi.link { cursor: pointer; transition: border-color .15s, transform .15s; -webkit-tap-highlight-color: transparent; }
+  .kpi.link:hover { border-color: var(--line-strong); }
+  .kpi.link:active { transform: scale(.98); }
+  .kpi .go { float: right; color: var(--faint); font-size: 13px; }
+  select.sort { background: var(--panel-2); border: 1px solid var(--line); color: var(--text); font: 600 12.5px var(--sans); padding: 8px 10px; border-radius: 10px; outline: none; }
+  .totop { position: fixed; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 5; background: var(--gold); color: var(--ink); border: 0; font: 700 13px var(--sans); padding: 11px 15px; border-radius: 99px; box-shadow: 0 8px 22px rgba(0,0,0,.5); cursor: pointer; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .totop.show { opacity: 1; pointer-events: auto; }
+  .loading { color: var(--muted); padding: 60px 0; text-align: center; font-family: var(--display); font-size: 22px; }
+  .err { color: var(--red); }
+  .kpi, .card { min-width: 0; }
+  .date-sm { display: none; }
+  .profit-sm { display: none; }
+  @media (max-width: 640px) {
+    body { padding: 20px 12px 60px; overflow-x: hidden; }
+    .kpis { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .kpi { padding: 14px; }
+    .kpi.hero { grid-column: 1 / -1; }
+    .kpi .note { font-size: 11px; }
+    .card { padding: 16px 14px; border-radius: 16px; }
+    .date-sm { display: inline; }
+    .profit-sm { display: block; }
+    table { font-size: 13px; }
+    h1 { font-size: 36px; }
+    .kpi .value { font-size: 30px; }
+    .hide-sm { display: none; }
+    td, th { padding-left: 6px; padding-right: 6px; }
+  }
+</style>
+</head>
+<body data-k="">
+<header>
+  <div>
+    <h1>Mega<em>Saver</em></h1>
+    <div class="sub" id="sub">Auction resale ledger</div>
+  </div>
+</header>
+
+<div id="app"><div class="loading">Loading your purchases…</div></div>
+
+<button class="totop" id="totop" aria-label="Back to top">↑ Top</button>
+<div class="veil" id="veil">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <h3 id="eTitle"></h3>
+    <div class="meta" id="eMeta"></div>
+    <div class="fields">
+      <div><label for="eAsked">Price asked</label><input id="eAsked" inputmode="decimal" placeholder="0.00"></div>
+      <div><label for="eSold">Price sold</label><input id="eSold" inputmode="decimal" placeholder="0.00"></div>
+      <div class="full"><label for="eDate">Date sold</label><input id="eDate" type="date"></div>
+    </div>
+    <div class="preview" id="ePreview"></div>
+    <div class="btns">
+      <button class="btn" id="eCancel">Cancel</button>
+      <button class="btn primary" id="eSave">Save</button>
+    </div>
+    <button class="btn-remove" id="eRemove">Remove item (not received / refunded)</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  const API = 'https://script.google.com/macros/s/AKfycbx9c5PX5DcmaHJAcp9TgkrEHzqJPgKmn4BkM8X7GfGsKeQzNXbvHE6CbGUajk3bFvhv/exec';
+  // The secret key travels after "#" (never sent to the host). Remember it on this device.
+  const m = location.hash.match(/k=([0-9a-f]{20,})/);
+  if (m) { try { localStorage.setItem('ms-key', m[1]); } catch (e) {} }
+  let k = m ? m[1] : null;
+  if (!k) { try { k = localStorage.getItem('ms-key'); } catch (e) {} }
+  window.__MS_KEY = k || '';
+  async function call(method, body) {
+    const res = method === 'GET'
+      ? await fetch(API + '?api=data&k=' + encodeURIComponent(window.__MS_KEY))
+      : await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+    const j = await res.json();
+    if (!j.ok) throw new Error(j.error || 'Something went wrong');
+    return j;
+  }
+  function runner() {
+    let ok = () => {}, fail = () => {};
+    const api = {
+      withSuccessHandler(f) { ok = f; return api; },
+      withFailureHandler(f) { fail = f; return api; },
+      getDashboardData() { call('GET').then((j) => ok({ rows: j.rows, updated: j.updated })).catch(fail); },
+      saveItem(dk, key, asked, sold, dateSold) { call('POST', { k: window.__MS_KEY, action: 'save', key, asked, sold, dateSold }).then((j) => ok(j.result)).catch(fail); },
+      removeItem(dk, key, reason) { call('POST', { k: window.__MS_KEY, action: 'remove', key, reason }).then((j) => ok(j.result)).catch(fail); },
+    };
+    return api;
+  }
+  window.google = { script: { get run() { return runner(); } } };
+})();
+</script>
+<script>
+const money = (v) => (v < 0 ? '−$' : '$') + Math.abs(v).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const money0 = (v) => (v < 0 ? '−$' : '$') + Math.abs(Math.round(v)).toLocaleString('en-CA');
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtDate = (iso) => iso ? new Date(iso + 'T12:00:00').toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+const num = (v) => (v === '' || v == null || isNaN(Number(v))) ? null : Number(v);
+
+const KEY = window.__MS_KEY;
+let ROWS = [];
+let FILTER = 'all';
+let QUERY = '';
+let SORT = 'new';
+let SHOWN = 60;
+let EDIT = null;
+
+function statusOf(r) {
+  if (r.sold != null) return 'sold';
+  if (r.asked != null) return 'listed';
+  return 'stock';
+}
+
+function load() {
+  google.script.run
+    .withSuccessHandler((data) => { ROWS = data.rows; ROWS.forEach((r) => { if (r.dateSold && r.dateSold < '2020') r.dateSold = null; }); render(); document.getElementById('sub').textContent = 'Auction resale ledger · ' + data.rows.length + ' items · updated ' + data.updated; })
+    .withFailureHandler((e) => { document.getElementById('app').innerHTML = '<div class="loading err">Could not load: ' + esc(e.message) + '</div>'; })
+    .getDashboardData(KEY);
+}
+
+const CHEV = '<span class="chev" aria-hidden="true"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5l4 4 4-4"/></svg></span>';
+function isClosed(id) { try { return localStorage.getItem('ms-sec-' + id) === '1'; } catch (e) { return false; } }
+function setClosed(id, v) { try { localStorage.setItem('ms-sec-' + id, v ? '1' : '0'); } catch (e) {} }
+function sec(id) { return `data-sec="${id}" class="${isClosed(id) ? 'collapsed' : ''}`; }
+function wireSections() {
+  document.querySelectorAll('[data-sec] > .sec-head').forEach((h) => {
+    h.setAttribute('role', 'button'); h.setAttribute('tabindex', '0');
+    const box = h.parentElement;
+    h.setAttribute('aria-expanded', String(!box.classList.contains('collapsed')));
+    const toggle = () => {
+      const closed = box.classList.toggle('collapsed');
+      setClosed(box.dataset.sec, closed);
+      h.setAttribute('aria-expanded', String(!closed));
+      if (!closed) drawChart(); // charts need their real width once visible
+    };
+    h.onclick = toggle;
+    h.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } };
+  });
+}
+
+function render() {
+  const spent = ROWS.reduce((a, r) => a + r.total, 0);
+  const soldRows = ROWS.filter((r) => r.sold != null);
+  const earned = soldRows.reduce((a, r) => a + r.sold, 0);
+  const soldCost = soldRows.reduce((a, r) => a + r.total, 0);
+  const profit = earned - spent;
+  const unsold = ROWS.filter((r) => r.sold == null);
+  const stockCost = unsold.reduce((a, r) => a + r.total, 0);
+  const listed = unsold.filter((r) => r.asked != null);
+  const listedValue = listed.reduce((a, r) => a + r.asked, 0);
+  const soldMargin = earned - soldCost;
+
+  const counts = { all: ROWS.length, stock: unsold.length, listed: listed.length, sold: soldRows.length };
+
+  document.getElementById('app').innerHTML = `
+    <section ${sec('summary')} sum-wrap">
+      <div class="sec-head sum-head"><span class="label">Summary</span>${CHEV}</div>
+      <div class="sec-body"><div class="kpis">
+      <div class="kpi hero link" data-go="sold,profitHi"><div class="label">Total profit <span class="go">›</span></div><div class="value">${money0(profit)}</div>
+        <span class="pill ${profit >= 0 ? 'good' : 'bad'}">${profit >= 0 ? '▲ In profit' : '▼ Still recovering cost'}</span></div>
+      <div class="kpi link" data-go="all,new"><div class="label">Total spent <span class="go">›</span></div><div class="value">${money0(spent)}</div><div class="note">Bids + 18% + $2.50 + 12% tax</div></div>
+      <div class="kpi link" data-go="sold,new"><div class="label">Total earned <span class="go">›</span></div><div class="value">${money0(earned)}</div><div class="note">${soldRows.length} items sold</div></div>
+      <div class="kpi link" data-go="sold,profitHi"><div class="label">Profit on sold items <span class="go">›</span></div><div class="value">${money0(soldMargin)}</div>
+        <span class="pill ${soldMargin >= 0 ? 'good' : 'bad'}">${soldMargin >= 0 ? '▲' : '▼'} ${soldCost ? Math.round((soldMargin / soldCost) * 100) : 0}% on their cost</span></div>
+      <div class="kpi link" data-go="stock,old"><div class="label">In stock <span class="go">›</span></div><div class="value">${unsold.length}</div><div class="note">${money0(stockCost)} at cost · ${listed.length} listed for ${money0(listedValue)}</div></div>
+      </div></div>
+    </section>
+
+    <section ${sec('spend')} card" style="margin-bottom:14px">
+      <div class="sec-head"><h2>Spending by week</h2>${CHEV}</div>
+      <div class="sec-body">
+        <div class="h2sub">Total cost of everything bought each week (fees and tax included)</div>
+        <div class="chart-wrap" id="chart"></div>
+      </div>
+    </section>
+
+    <section ${sec('earn')} card" style="margin-bottom:14px">
+      <div class="sec-head"><h2>Earnings by week</h2>${CHEV}</div>
+      <div class="sec-body">
+        <div class="h2sub" id="earnSub">Money from items sold each week (by date sold)</div>
+        <div class="chart-wrap" id="chart2"></div>
+      </div>
+    </section>
+
+    <section ${sec('items')} card">
+      <div class="sec-head"><h2>Items</h2>${CHEV}</div>
+      <div class="sec-body">
+      <div class="h2sub">Tap an item to enter what you asked or sold it for</div>
+      <div class="toolbar">
+        <div class="chips" id="chips">
+          ${[['all', 'All'], ['stock', 'In stock'], ['listed', 'Listed'], ['sold', 'Sold']].map(([k, l]) => `<button class="chip ${FILTER === k ? 'on' : ''}" data-f="${k}">${l}<span class="n">${counts[k]}</span></button>`).join('')}
+        </div>
+        <input class="search" id="q" placeholder="Search item, lot or invoice" value="${esc(QUERY)}">
+        <select class="sort" id="sort" aria-label="Sort by">
+          ${[['new', 'Newest first'], ['old', 'Oldest first'], ['profitHi', 'Profit: high → low'], ['profitLo', 'Profit: low → high'], ['costHi', 'Cost: high → low'], ['costLo', 'Cost: low → high']]
+            .map(([k, l]) => `<option value="${k}" ${SORT === k ? 'selected' : ''}>${l}</option>`).join('')}
+        </select>
+      </div>
+      <div id="tbl"></div>
+      </div>
+    </section>`;
+
+  wireSections();
+  drawChart();
+  drawTable();
+  document.querySelectorAll('.chip').forEach((b) => b.onclick = () => { FILTER = b.dataset.f; SHOWN = 60; render(); });
+  document.querySelectorAll('.kpi.link').forEach((t) => {
+    t.setAttribute('role', 'button'); t.setAttribute('tabindex', '0');
+    const [f, so] = t.dataset.go.split(',');
+    t.onclick = () => goItems(f, so);
+    t.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goItems(f, so); } };
+  });
+  document.getElementById('sort').onchange = (e) => { SORT = e.target.value; SHOWN = 60; drawTable(); };
+  const q = document.getElementById('q');
+  q.oninput = () => { QUERY = q.value; SHOWN = 60; drawTable(); };
+}
+
+function matchFilter(r) {
+  if (FILTER === 'all') return true;
+  if (FILTER === 'stock') return r.sold == null;          // everything not sold yet (incl. listed)
+  if (FILTER === 'listed') return r.sold == null && r.asked != null;
+  return r.sold != null;                                    // sold
+}
+
+function sortList(list) {
+  const profit = (r) => (r.sold == null ? null : r.sold - r.total);
+  const nullsLast = (a, b, f, dir) => {
+    const x = f(a), y = f(b);
+    if (x == null && y == null) return 0;
+    if (x == null) return 1;
+    if (y == null) return -1;
+    return dir * (x - y);
+  };
+  const by = {
+    new: (a, b) => (b.date || '').localeCompare(a.date || ''),
+    old: (a, b) => (a.date || '').localeCompare(b.date || ''),
+    profitHi: (a, b) => nullsLast(a, b, profit, -1),
+    profitLo: (a, b) => nullsLast(a, b, profit, 1),
+    costHi: (a, b) => b.total - a.total,
+    costLo: (a, b) => a.total - b.total,
+  }[SORT];
+  list.sort(by);
+}
+
+// Tap a summary tile: set filter/sort, open Items, scroll to it.
+function goItems(filter, sort) {
+  FILTER = filter; SORT = sort; QUERY = ''; SHOWN = 60;
+  setClosed('items', false);
+  render();
+  const box = document.querySelector('[data-sec="items"]');
+  if (box) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function drawTable() {
+  const q = QUERY.trim().toLowerCase();
+  const list = ROWS.filter((r) => matchFilter(r) &&
+    (!q || r.item.toLowerCase().includes(q) || String(r.lot).includes(q) || r.invoice.toLowerCase().includes(q)));
+  sortList(list);
+  const rows = list.slice(0, SHOWN).map((r) => {
+    const st = statusOf(r);
+    const p = r.sold != null ? r.sold - r.total : null;
+    return `<tr data-k="${esc(r.key)}">
+      <td class="muted hide-sm" style="white-space:nowrap">${fmtDate(r.date)}</td>
+      <td class="item"><div class="iname">${esc(r.item)}</div><div class="imeta"><span class="date-sm">${fmtDate(r.date)} · </span>Lot ${esc(r.lot)}<span class="hide-sm"> · ${esc(r.invoice)}</span></div></td>
+      <td class="num">${money(r.total)}<div class="imeta">bid ${money(r.paid)}</div></td>
+      <td class="num hide-sm">${r.asked != null ? money(r.asked) : '<span class="muted">—</span>'}</td>
+      <td class="num">${r.sold != null ? money(r.sold) + `<div class="imeta profit-sm"><span class="${p >= 0 ? 'pos' : 'neg'}">${p >= 0 ? '+' : ''}${money(p)}</span></div>` : `<span class="status ${st}">${st === 'listed' ? 'Listed' : 'In stock'}</span>`}</td>
+      <td class="num hide-sm">${p == null ? '<span class="muted">—</span>' : `<span class="${p >= 0 ? 'pos' : 'neg'}">${p >= 0 ? '+' : ''}${money(p)}</span>`}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('tbl').innerHTML = list.length ? `
+    <table><thead><tr><th class="hide-sm">Bought</th><th>Item</th><th class="num">Cost</th><th class="num hide-sm">Asked</th><th class="num">Sold</th><th class="num hide-sm">Profit</th></tr></thead>
+    <tbody>${rows}</tbody></table>
+    ${list.length > SHOWN ? `<button class="chip more" id="more">Show more (${list.length - SHOWN} left)</button>` : ''}`
+    : '<div class="muted" style="padding:20px 0">Nothing matches.</div>';
+  document.querySelectorAll('tbody tr').forEach((tr) => tr.onclick = () => openEdit(tr.dataset.k));
+  const more = document.getElementById('more');
+  if (more) more.onclick = () => { SHOWN += 100; drawTable(); };
+}
+
+function drawChart() {
+  drawWeekly('chart', ROWS.map((r) => ({ date: r.date, amount: r.total })), 'item', 'Spending by week');
+  const sold = ROWS.filter((r) => r.sold != null);
+  const dated = sold.filter((r) => r.dateSold);
+  const missing = sold.length - dated.length;
+  document.getElementById('earnSub').textContent = 'Money from items sold each week (by date sold)' +
+    (missing ? ` · ${missing} sold item${missing === 1 ? ' has' : 's have'} no date sold and ${missing === 1 ? "isn't" : "aren't"} shown` : '');
+  drawWeekly('chart2', dated.map((r) => ({ date: r.dateSold, amount: r.sold })), 'sale', 'Earnings by week');
+}
+
+function weekStart(iso) {
+  const d = new Date(iso + 'T12:00:00');
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return d.toISOString().slice(0, 10);
+}
+
+function drawWeekly(elId, entries, noun, label) {
+  const el = document.getElementById(elId);
+  const weeks = {};
+  entries.forEach((e) => {
+    if (!e.date) return;
+    const k = weekStart(e.date);
+    weeks[k] = weeks[k] || { total: 0, items: 0 };
+    weeks[k].total += e.amount; weeks[k].items++;
+  });
+  const keys = Object.keys(weeks).sort();
+  if (!keys.length) { el.innerHTML = '<div class="muted" style="padding:24px 0">Nothing to show yet. Add a date sold to see weekly earnings.</div>'; return; }
+  // fill empty weeks so time reads honestly
+  const all = [];
+  for (let d = new Date(keys[0] + 'T12:00:00'); d <= new Date(keys[keys.length - 1] + 'T12:00:00'); d.setDate(d.getDate() + 7)) {
+    const k = d.toISOString().slice(0, 10);
+    all.push({ k, ...(weeks[k] || { total: 0, items: 0 }) });
+  }
+  const W = el.clientWidth || 800, H = 220, padL = 46, padB = 26, padT = 10;
+  const max = Math.max(...all.map((w) => w.total));
+  const step = niceStep(max / 4);
+  const top = Math.ceil(max / step) * step || 1;
+  const bw = (W - padL) / all.length;
+  const barW = Math.max(4, Math.min(38, bw - 2));
+  const y = (v) => padT + (H - padT - padB) * (1 - v / top);
+  let g = '<g class="grid">';
+  for (let v = 0; v <= top + 0.001; v += step) g += `<line x1="${padL}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/>`;
+  g += '</g><g class="axis">';
+  for (let v = 0; v <= top + 0.001; v += step) g += `<text x="${padL - 8}" y="${y(v) + 4}" text-anchor="end">${money0(v)}</text>`;
+  const every = Math.ceil(all.length / Math.max(1, Math.floor((W - padL) / 70)));
+  all.forEach((w, i) => { if (i % every === 0) g += `<text x="${padL + bw * i + bw / 2}" y="${H - 6}" text-anchor="middle">${new Date(w.k + 'T12:00:00').toLocaleDateString('en-CA', { month: 'short', day: 'numeric' })}</text>`; });
+  g += '</g>';
+  let bars = '';
+  all.forEach((w, i) => {
+    const x = padL + bw * i + (bw - barW) / 2;
+    const h = Math.max(0, y(0) - y(w.total));
+    if (h > 0) {
+      const r = Math.min(4, barW / 2, h);
+      bars += `<path class="bar" data-i="${i}" d="M${x},${y(0)} V${y(w.total) + r} Q${x},${y(w.total)} ${x + r},${y(w.total)} H${x + barW - r} Q${x + barW},${y(w.total)} ${x + barW},${y(w.total) + r} V${y(0)} Z"/>`;
+    }
+    bars += `<rect class="hit" data-i="${i}" x="${padL + bw * i}" y="${padT}" width="${bw}" height="${H - padT - padB}"/>`;
+  });
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${label}">${g}${bars}</svg><div class="tip"></div>`;
+  const tip = el.querySelector('.tip');
+  el.querySelectorAll('.hit').forEach((h) => {
+    const show = () => {
+      const w = all[h.dataset.i];
+      el.querySelectorAll('.bar').forEach((b) => b.classList.toggle('dim', b.dataset.i !== h.dataset.i));
+      tip.innerHTML = `<span class="m">Week of ${fmtDate(w.k)}</span><br><b>${money(w.total)}</b> <span class="m">· ${w.items} ${noun}${w.items === 1 ? '' : 's'}</span>`;
+      const bx = Number(h.getAttribute('x')) + bw / 2;
+      tip.style.left = Math.min(Math.max(bx, 90), W - 90) + 'px';
+      tip.style.top = y(w.total) + 'px';
+      tip.style.opacity = 1;
+    };
+    h.onmouseenter = show; h.ontouchstart = show;
+    h.onmouseleave = () => { tip.style.opacity = 0; el.querySelectorAll('.bar').forEach((b) => b.classList.remove('dim')); };
+  });
+}
+
+function niceStep(raw) {
+  const p = Math.pow(10, Math.floor(Math.log10(raw || 1)));
+  const n = raw / p;
+  return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p;
+}
+
+function openEdit(key) {
+  const r = ROWS.find((x) => x.key === key);
+  if (!r) return;
+  EDIT = r;
+  document.getElementById('eTitle').textContent = r.item;
+  document.getElementById('eMeta').textContent = `Lot ${r.lot} · bought ${fmtDate(r.date)} · cost ${money(r.total)} (bid ${money(r.paid)})`;
+  document.getElementById('eAsked').value = r.asked != null ? r.asked : '';
+  document.getElementById('eSold').value = r.sold != null ? r.sold : '';
+  document.getElementById('eDate').value = r.dateSold || '';
+  updatePreview();
+  document.getElementById('veil').classList.add('open');
+}
+
+function updatePreview() {
+  const sold = num(document.getElementById('eSold').value);
+  document.getElementById('ePreview').innerHTML = sold == null ? '' :
+    `Profit on this item: <b class="${sold - EDIT.total >= 0 ? 'pos' : 'neg'}">${sold - EDIT.total >= 0 ? '+' : ''}${money(sold - EDIT.total)}</b>`;
+}
+
+document.getElementById('eSold').oninput = () => {
+  updatePreview();
+  const d = document.getElementById('eDate');
+  if (!d.value && document.getElementById('eSold').value) d.value = new Date().toLocaleDateString('en-CA');
+};
+document.getElementById('eCancel').onclick = () => document.getElementById('veil').classList.remove('open');
+document.getElementById('veil').onclick = (e) => { if (e.target.id === 'veil') document.getElementById('veil').classList.remove('open'); };
+document.getElementById('eSave').onclick = () => {
+  const btn = document.getElementById('eSave');
+  const asked = document.getElementById('eAsked').value.trim();
+  const sold = document.getElementById('eSold').value.trim();
+  if ((asked && num(asked) == null) || (sold && num(sold) == null)) { alert('Please type prices as numbers, like 25 or 12.50'); return; }
+  btn.disabled = true; btn.textContent = 'Saving…';
+  google.script.run
+    .withSuccessHandler((r) => {
+      Object.assign(EDIT, r);
+      btn.disabled = false; btn.textContent = 'Save';
+      document.getElementById('veil').classList.remove('open');
+      render();
+    })
+    .withFailureHandler((e) => { btn.disabled = false; btn.textContent = 'Save'; alert('Not saved: ' + e.message); })
+    .saveItem(KEY, EDIT.key, asked, sold, document.getElementById('eDate').value);
+};
+
+const totop = document.getElementById('totop');
+window.addEventListener('scroll', () => totop.classList.toggle('show', window.scrollY > 500), { passive: true });
+totop.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+document.getElementById('eRemove').onclick = () => {
+  if (!confirm('Remove this item?\n\n' + EDIT.item + '\n\nIt moves to the "Removed" tab in the Sheet and no longer counts in any totals.')) return;
+  const btn = document.getElementById('eRemove');
+  btn.disabled = true; btn.textContent = 'Removing…';
+  google.script.run
+    .withSuccessHandler(() => {
+      ROWS = ROWS.filter((r) => r !== EDIT);
+      btn.disabled = false; btn.textContent = 'Remove item (not received / refunded)';
+      document.getElementById('veil').classList.remove('open');
+      render();
+    })
+    .withFailureHandler((e) => { btn.disabled = false; btn.textContent = 'Remove item (not received / refunded)'; alert('Not removed: ' + e.message); })
+    .removeItem(KEY, EDIT.key, 'Removed in dashboard');
+};
+
+window.addEventListener('resize', () => { if (ROWS.length) drawChart(); });
+load();
+</script>
+</body>
+</html>
