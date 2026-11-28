@@ -325,7 +325,14 @@ function render() {
   wireSections();
   drawChart();
   drawTable();
-  document.querySelectorAll('.chip').forEach((b) => b.onclick = () => { FILTER = b.dataset.f; SHOWN = 60; render(); });
+  // Filter chips: redraw only the list, keep the page where it is.
+  document.querySelectorAll('#chips .chip').forEach((b) => b.onclick = () => {
+    FILTER = b.dataset.f; SHOWN = 60;
+    document.querySelectorAll('#chips .chip').forEach((c) => c.classList.toggle('on', c === b));
+    drawTable();
+    const chips = document.getElementById('chips');
+    if (chips.getBoundingClientRect().top < 0) chips.scrollIntoView({ block: 'start' });
+  });
   document.querySelectorAll('.kpi.link').forEach((t) => {
     t.setAttribute('role', 'button'); t.setAttribute('tabindex', '0');
     const [f, so] = t.dataset.go.split(',');
