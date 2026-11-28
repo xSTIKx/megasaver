@@ -109,6 +109,13 @@
   .btn:disabled { opacity: .5; }
   .btn-remove { display: block; width: 100%; margin-top: 12px; background: transparent; border: 0; color: var(--red); font: 600 13px var(--sans); padding: 10px; cursor: pointer; }
   .preview { margin-top: 14px; font-size: 13px; color: var(--muted); }
+  .fields select { width: 100%; margin-top: 6px; background: var(--panel-2); border: 1px solid var(--line); color: var(--text); font: 600 15px var(--sans); padding: 11px 10px; border-radius: 10px; outline: none; -webkit-appearance: none; appearance: none; }
+  .fields select:focus { border-color: var(--gold); }
+  .spot { display: inline-block; font-size: 10.5px; font-weight: 700; letter-spacing: .4px; color: var(--gold); border: 1px solid var(--line-strong); border-radius: 6px; padding: 0 5px; margin-left: 4px; }
+  .gtabs { display: flex; gap: 6px; margin-bottom: 14px; }
+  .gnote { color: var(--faint); font-size: 12px; margin-top: 10px; }
+  .bar-in { height: 6px; border-radius: 3px; background: var(--gold); opacity: .8; }
+  .bar-bg { background: rgba(208,138,92,.12); border-radius: 3px; margin-top: 5px; }
 
   /* collapsible sections */
   .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
@@ -171,6 +178,8 @@
       <div><label for="eAsked">Price asked</label><input id="eAsked" inputmode="decimal" placeholder="0.00"></div>
       <div><label for="eSold">Price sold</label><input id="eSold" inputmode="decimal" placeholder="0.00"></div>
       <div class="full"><label for="eDate">Date sold</label><input id="eDate" type="date"></div>
+      <div><label for="eGroup">Group</label><select id="eGroup"></select></div>
+      <div><label for="eSpot">Spot</label><select id="eSpot"></select></div>
     </div>
     <div class="preview" id="ePreview"></div>
     <div class="btns">
@@ -203,7 +212,9 @@
     const api = {
       withSuccessHandler(f) { ok = f; return api; },
       withFailureHandler(f) { fail = f; return api; },
-      getDashboardData() { call('GET').then((j) => ok({ rows: j.rows, updated: j.updated })).catch(fail); },
+      getDashboardData() { call('GET').then((j) => ok({ rows: j.rows, places: j.places, groupSpots: j.groupSpots, updated: j.updated })).catch(fail); },
+      savePlace(dk, key, item, group, spot) { call('POST', { k: window.__MS_KEY, action: 'place', key, item, group, spot }).then((j) => ok(j.result)).catch(fail); },
+      saveGroupSpot(dk, group, spot) { call('POST', { k: window.__MS_KEY, action: 'groupSpot', group, spot }).then((j) => ok(j.result)).catch(fail); },
       saveItem(dk, key, asked, sold, dateSold) { call('POST', { k: window.__MS_KEY, action: 'save', key, asked, sold, dateSold }).then((j) => ok(j.result)).catch(fail); },
       removeItem(dk, key, reason) { call('POST', { k: window.__MS_KEY, action: 'remove', key, reason }).then((j) => ok(j.result)).catch(fail); },
     };
@@ -226,6 +237,61 @@ let QUERY = '';
 let SORT = 'new';
 let SHOWN = 60;
 let EDIT = null;
+let GROUP = 'all';
+let GVIEW = 'have';
+let PLACES = {};
+let GROUP_SPOTS = {};
+
+// Item groups ("kinds"). Ordered: first matching rule wins. Edit words here to fix sorting.
+const KIND_RULES = [
+  ['Mystery', /\bmystery\b|^mix\b|\bmix items?\b/],
+  ['Halloween & seasonal', /halloween|christmas|xmas|easter|spooky|skeleton|ghost|pumpkin|witch|santa|valentine|advent|ornament|holiday|thanksgiving|nativity|costume/],
+  ['Pets', /\bdogs?\b|\bcats?\b|puppy|kitten|\bpets?\b|aquarium|fish tank|bird feeder|leash|harness|\bcollar\b|litter|pee pads|chew toy/],
+  ['Food & snacks', /snack|granola|\bchips\b|lollipop|candy|chocolate|\btea\b|tea bags|olive oil|cereal|cookies|protein bar|\bsauce\b|spice|noodle|pringles|quaker|\bnuts\b|jerky|drink mix|\bhoney\b|cappuccino|single serve|krisp|lemon pie/],
+  ['Kids & baby', /\bbaby|infant|toddler|\bkids?\b|children|nursery|\bcrib\b|stroller|diaper|\btoys?\b|puzzle|lego|plush toy|stuffed animal|\bboys?\b|\bgirls?\b|teether|pacifier|dollhouse/],
+  ['Beauty & health', /\bhair|shampoo|conditioner|\bskin\b|skincare|serum|lotion|\bcream\b|cr me|moisturi|cleansing|cleanser|facial|face mask|\bspf\b|sunscreen|makeup|eyeshadow|lipstick|\blip\b|mascara|foundation|concealer|\bnails?\b(?! gun)|perfume|fragrance|cologne|olaplex|moroccanoil|whitestrips|teeth|toothbrush|razor|beard|mist spray|cosmetic|curler|straightener|body wash|deodorant|eyelash|\bbrow|argan|dry oil|huile|styling|volume powder|supplement|vitamin|gumm(y|ies)|capsule|vcaps|methylene|berberine|posture corrector|sleep mask/],
+  ['Pillows & blankets', /pillow|cushion|blanket|pillowcase|\bthrow\b|couch cover|sofa cover|slipcover|wearable/],
+  ['Curtains & bedding', /curtain|drape|blackout|valance|bedding|duvet|comforter|quilt|sheet set|bed sheet|pillowcase|pillow case|mattress|bed skirt|rideaux|rod pocket|sheer|tablecloth|\bshades\b|roller shade/],
+  ['Clothing & shoes', /\bwomen|\bmen'?s\b|\bmen\b|pants|shirt|\btees?\b|sweater|sweatshirt|hoodie(?!.*blanket)|jacket|\bcoat\b|\bvest\b|\bdress(es)?\b|skirt|jeans|leggings|\bshorts\b|socks|underwear|\bbra\b|tunic|cardigan|pajama|\bboots?\b|\bshoes?\b|sandals?|sneakers|slippers|\bheels\b|\bhat\b|\bcap\b|gloves|scarf|apron|backpack|tote bag|handbag|purse|wallet|glasses|watch box|jewelry|necklace|earring|bracelet|\bbelt\b(?!.*(harley|drive))/],
+  ['Lighting', /\blights?\b|lighting|\blamps?\b|\bbulbs?\b|sconce|chandelier|\bled\b|lantern|candle warmer|light fixture|ceiling|plafonnier/],
+  ['Household & cleaning', /laundry|detergent|downy|febreze|cleaner|cleaning|boric|filter|humidifier|shower|faucet|\bsink\b|bathtub|toilet|batter(y|ies)|mop\b|vacuum(?! sealer)|lint remover|trash|\bsink\b|porcelaine|salle de bain|refrigerator|water filter/],
+  ['Kitchen', /pastry mat|baking mat|dough mat|tamp(er|ing)|placemat|warming mat|espresso/],
+  ['Electronics', /gaming mat|mouse pad/],
+  ['Wall & floor decor', /wallpaper|peel and stick|decal|wall tiles?|floor tiles?|brick|veneer|\brugs?\b|backsplash|wall art|canvas print|poster|\bmirror|frame|\bvase|candle|figurine|statue|\bsign\b|tapestry|floating shel|wall decor|artificial|faux plant|wreath|\bclock|window film|stained glass|mosaic|crochets|stair tread|chair mat|bath mat|\bmats?\b/],
+  ['Kitchen', /kitchen|cookware|pots? and pans|\bpans?\b|skillet|utensil|knife|knives|cutlery|flatware|silverware|\bspoons?\b|\bforks?\b|\bplates?\b|\bbowls?\b|\bmugs?\b|\bcups?\b|tumbler|water bottle|kettle|teapot|matcha|whisk|blender|juicer|squeezer|frother|spiralizer|slicer|shredder|grater|chopper|baking|\boven|air fryer|toaster|cutting board|\bdish|food storage|lunch box|thermometer|coffee|serving tray|snackle|placemat|coaster|egg cooker|mason jar|vacuum sealer/],
+  ['Garden & outdoor', /garden|mulch|gravel|planter|plant cover|plant support|\bseeds?\b|seedling|\bhose\b|\blawn|\bweed|bird ?bath|greenhouse|outdoor|patio|camping|hammock|\btent\b|\bbbq\b|\bgrill|\bpool\b|sprinkler|landscap|\bfence|solar|\byard|stadium seat|grow bags?|irrigation/],
+  ['Tools, hardware & car', /\btools?\b|drill|screw|\bbolts?\b|wrench|socket|hardware|handles?\b|\bknobs?\b|hinge|\block|lever|\bdoors?\b|\btape\b|\bglue|adhesive|\btrack\b|\brail\b|vinyl wrap|\bcar\b|carair|\bauto|vehicle|harley|motorcycle|drive belt|filament|\bpla\b|3d print|\bpaint|marker|connectors|insulation|detector|\bwire\b|crochet kit|deadbolt|keypad|tubing/],
+  ['Electronics', /\busb|hdmi|charger|cable|adapter|bluetooth|wireless|speaker|headphone|earbuds|\bphone|tablet|ipad|kindle|laptop|keyboard|\bmouse\b|monitor|camera|drone|mavic|smart|remote|power bank|electric|gaming|\btv\b|router|backdrop/],
+  ['Storage & organizing', /storage|organizer|basket|\bbins?\b|\bbox(es)?\b|hanger|\bhooks?\b|\brack\b|caddy|drawer|closet|laundry bag|holder|shelf|shelves|zipper closure/]
+];
+function kindOf_(name) {
+  var s = String(name || '').toLowerCase();
+  for (var i = 0; i < KIND_RULES.length; i++) if (KIND_RULES[i][1].test(s)) return KIND_RULES[i][0];
+  return 'Other';
+}
+
+const GROUPS = ['Clothing & shoes', 'Beauty & health', 'Curtains & bedding', 'Pillows & blankets', 'Lighting',
+  'Wall & floor decor', 'Kitchen', 'Garden & outdoor', 'Pets', 'Kids & baby', 'Tools, hardware & car', 'Electronics',
+  'Household & cleaning', 'Food & snacks', 'Halloween & seasonal', 'Storage & organizing', 'Mystery', 'Other'];
+
+// Warehouse spots: row-shelf-level, level 1 = bottom. Row 1 has 3 sections, row 5 is one spot.
+const SPOTS = (() => {
+  const s = ['1-A', '1-B', '1-C'];
+  [[2, 4], [3, 4], [4, 3]].forEach(([row, shelves]) => {
+    for (let sh = 1; sh <= shelves; sh++) for (let lv = 1; lv <= 3; lv++) s.push(row + '-' + sh + '-' + lv);
+  });
+  s.push('5');
+  return s;
+})();
+
+// Group and spot for one item: set by hand first, else guessed group and that group's default spot.
+function place(r) {
+  const p = PLACES[r.key] || {};
+  r.autoGroup = r.autoGroup || kindOf_(r.item);
+  r.group = p.group || r.autoGroup;
+  r.ownSpot = p.spot || '';
+  r.spot = r.ownSpot || GROUP_SPOTS[r.group] || '';
+}
 
 function statusOf(r) {
   if (r.sold != null) return 'sold';
@@ -235,7 +301,7 @@ function statusOf(r) {
 
 function load() {
   google.script.run
-    .withSuccessHandler((data) => { ROWS = data.rows; ROWS.forEach((r) => { if (r.dateSold && r.dateSold < '2020') r.dateSold = null; }); render(); document.getElementById('sub').textContent = 'Auction resale ledger · ' + data.rows.length + ' items · updated ' + data.updated; })
+    .withSuccessHandler((data) => { ROWS = data.rows; PLACES = data.places || {}; GROUP_SPOTS = data.groupSpots || {}; ROWS.forEach((r) => { if (r.dateSold && r.dateSold < '2020') r.dateSold = null; place(r); }); render(); document.getElementById('sub').textContent = 'Auction resale ledger · ' + data.rows.length + ' items · updated ' + data.updated; })
     .withFailureHandler((e) => { document.getElementById('app').innerHTML = '<div class="loading err">Could not load: ' + esc(e.message) + '</div>'; })
     .getDashboardData(KEY);
 }
@@ -304,6 +370,18 @@ function render() {
       </div>
     </section>
 
+    <section ${sec('groups')} card" style="margin-bottom:14px">
+      <div class="sec-head"><h2>Groups</h2>${CHEV}</div>
+      <div class="sec-body">
+        <div class="h2sub">Items sorted by kind. Tap a group to see its items.</div>
+        <div class="gtabs">
+          <button class="chip gt ${GVIEW === 'have' ? 'on' : ''}" data-v="have">What you have</button>
+          <button class="chip gt ${GVIEW === 'fast' ? 'on' : ''}" data-v="fast">Sells fastest</button>
+        </div>
+        <div id="gtbl"></div>
+      </div>
+    </section>
+
     <section ${sec('items')} card">
       <div class="sec-head"><h2>Items</h2>${CHEV}</div>
       <div class="sec-body">
@@ -312,7 +390,11 @@ function render() {
         <div class="chips" id="chips">
           ${[['all', 'All'], ['stock', 'In stock'], ['listed', 'Listed'], ['sold', 'Sold']].map(([k, l]) => `<button class="chip ${FILTER === k ? 'on' : ''}" data-f="${k}">${l}<span class="n">${counts[k]}</span></button>`).join('')}
         </div>
-        <input class="search" id="q" placeholder="Search item, lot or invoice" value="${esc(QUERY)}">
+        <input class="search" id="q" placeholder="Search item, lot, invoice or spot" value="${esc(QUERY)}">
+        <select class="sort" id="grp" aria-label="Group">
+          <option value="all">All groups</option>
+          ${GROUPS.map((g) => `<option value="${esc(g)}" ${GROUP === g ? 'selected' : ''}>${esc(g)}</option>`).join('')}
+        </select>
         <select class="sort" id="sort" aria-label="Sort by">
           ${[['new', 'Newest first'], ['old', 'Oldest first'], ['profitHi', 'Profit: high → low'], ['profitLo', 'Profit: low → high'], ['costHi', 'Cost: high → low'], ['costLo', 'Cost: low → high']]
             .map(([k, l]) => `<option value="${k}" ${SORT === k ? 'selected' : ''}>${l}</option>`).join('')}
@@ -340,6 +422,13 @@ function render() {
     t.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goItems(f, so); } };
   });
   document.getElementById('sort').onchange = (e) => { SORT = e.target.value; SHOWN = 60; drawTable(); };
+  document.getElementById('grp').onchange = (e) => { GROUP = e.target.value; SHOWN = 60; drawTable(); };
+  document.querySelectorAll('.gt').forEach((b) => b.onclick = () => {
+    GVIEW = b.dataset.v;
+    document.querySelectorAll('.gt').forEach((c) => c.classList.toggle('on', c === b));
+    drawGroups();
+  });
+  drawGroups();
   const q = document.getElementById('q');
   q.oninput = () => { QUERY = q.value; SHOWN = 60; drawTable(); };
 }
@@ -372,8 +461,8 @@ function sortList(list) {
 }
 
 // Tap a summary tile: set filter/sort, open Items, scroll to it.
-function goItems(filter, sort) {
-  FILTER = filter; SORT = sort; QUERY = ''; SHOWN = 60;
+function goItems(filter, sort, group) {
+  FILTER = filter; SORT = sort; QUERY = ''; SHOWN = 60; GROUP = group || 'all';
   setClosed('items', false);
   render();
   const box = document.querySelector('[data-sec="items"]');
@@ -382,15 +471,15 @@ function goItems(filter, sort) {
 
 function drawTable() {
   const q = QUERY.trim().toLowerCase();
-  const list = ROWS.filter((r) => matchFilter(r) &&
-    (!q || r.item.toLowerCase().includes(q) || String(r.lot).includes(q) || r.invoice.toLowerCase().includes(q)));
+  const list = ROWS.filter((r) => matchFilter(r) && (GROUP === 'all' || r.group === GROUP) &&
+    (!q || r.item.toLowerCase().includes(q) || String(r.lot).includes(q) || r.invoice.toLowerCase().includes(q) || r.spot.toLowerCase() === q));
   sortList(list);
   const rows = list.slice(0, SHOWN).map((r) => {
     const st = statusOf(r);
     const p = r.sold != null ? r.sold - r.total : null;
     return `<tr data-k="${esc(r.key)}">
       <td class="muted hide-sm" style="white-space:nowrap">${fmtDate(r.date)}</td>
-      <td class="item"><div class="iname">${esc(r.item)}</div><div class="imeta"><span class="date-sm">${fmtDate(r.date)} · </span>Lot ${esc(r.lot)}<span class="hide-sm"> · ${esc(r.invoice)}</span></div></td>
+      <td class="item"><div class="iname">${esc(r.item)}</div><div class="imeta"><span class="date-sm">${fmtDate(r.date)} · </span>Lot ${esc(r.lot)} · ${esc(r.group)}${r.spot && r.sold == null ? `<span class="spot">${esc(r.spot)}</span>` : ''}<span class="hide-sm"> · ${esc(r.invoice)}</span></div></td>
       <td class="num">${money(r.total)}<div class="imeta">bid ${money(r.paid)}</div></td>
       <td class="num hide-sm">${r.asked != null ? money(r.asked) : '<span class="muted">—</span>'}</td>
       <td class="num">${r.sold != null ? money(r.sold) + `<div class="imeta profit-sm"><span class="${p >= 0 ? 'pos' : 'neg'}">${p >= 0 ? '+' : ''}${money(p)}</span></div>` : `<span class="status ${st}">${st === 'listed' ? 'Listed' : 'In stock'}</span>`}</td>
@@ -405,6 +494,59 @@ function drawTable() {
   document.querySelectorAll('tbody tr').forEach((tr) => tr.onclick = () => openEdit(tr.dataset.k));
   const more = document.getElementById('more');
   if (more) more.onclick = () => { SHOWN += 100; drawTable(); };
+}
+
+function median(a) {
+  if (!a.length) return null;
+  const s = a.slice().sort((x, y) => x - y), m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+
+function groupStats() {
+  const by = {};
+  ROWS.forEach((r) => {
+    const g = by[r.group] = by[r.group] || { name: r.group, items: 0, stock: 0, sold: 0, earned: 0, soldCost: 0, cost: 0, days: [] };
+    g.items++; g.cost += r.total;
+    if (r.sold == null) { g.stock++; return; }
+    g.sold++; g.earned += r.sold; g.soldCost += r.total;
+    if (r.dateSold && r.date) {
+      const d = Math.round((new Date(r.dateSold + 'T12:00:00') - new Date(r.date + 'T12:00:00')) / 864e5);
+      if (d >= 0) g.days.push(d);
+    }
+  });
+  return Object.values(by).map((g) => Object.assign(g, { profit: g.earned - g.soldCost, rate: g.sold / g.items, med: median(g.days) }));
+}
+
+function drawGroups() {
+  const el = document.getElementById('gtbl');
+  if (!el) return;
+  const gs = groupStats();
+  let html;
+  if (GVIEW === 'have') {
+    gs.sort((a, b) => b.items - a.items);
+    const max = Math.max(...gs.map((g) => g.items));
+    html = `<table><thead><tr><th>Group</th><th class="num">Items</th><th class="num hide-sm">In stock</th><th class="num">Sold</th><th class="num hide-sm">Spent</th><th class="num">Profit on sold</th></tr></thead><tbody>` +
+      gs.map((g) => `<tr data-g="${esc(g.name)}">
+        <td class="item"><div class="iname">${esc(g.name)}${GROUP_SPOTS[g.name] ? `<span class="spot">${esc(GROUP_SPOTS[g.name])}</span>` : ''}</div><div class="bar-bg"><div class="bar-in" style="width:${(g.items / max * 100).toFixed(1)}%"></div></div></td>
+        <td class="num">${g.items}</td><td class="num hide-sm">${g.stock}</td><td class="num">${g.sold}</td>
+        <td class="num hide-sm">${money0(g.cost)}</td>
+        <td class="num">${g.sold ? `<span class="${g.profit >= 0 ? 'pos' : 'neg'}">${g.profit >= 0 ? '+' : ''}${money0(g.profit)}</span>` : '<span class="muted">—</span>'}</td></tr>`).join('') +
+      '</tbody></table>';
+  } else {
+    const ranked = gs.filter((g) => g.sold > 0).sort((a, b) =>
+      (a.med == null) - (b.med == null) || (a.med - b.med) || (b.rate - a.rate));
+    const dated = gs.reduce((a, g) => a + g.days.length, 0);
+    html = !ranked.length ? '<div class="muted" style="padding:20px 0">Nothing sold yet.</div>' :
+      `<table><thead><tr><th>Group</th><th class="num">Days to sell</th><th class="num">Sold</th><th class="num hide-sm">Earned</th></tr></thead><tbody>` +
+      ranked.map((g) => `<tr data-g="${esc(g.name)}">
+        <td class="item"><div class="iname">${esc(g.name)}</div></td>
+        <td class="num">${g.med == null ? '<span class="muted">no dates</span>' : Math.round(g.med) + (Math.round(g.med) === 1 ? ' day' : ' days')}</td>
+        <td class="num">${Math.round(g.rate * 100)}%<div class="imeta">${g.sold} of ${g.items}</div></td>
+        <td class="num hide-sm">${money0(g.earned)}</td></tr>`).join('') +
+      `</tbody></table><div class="gnote">Days to sell = typical time from buying to selling (middle value). Based on ${dated} sold item${dated === 1 ? '' : 's'} with a date sold; groups with no sales aren't listed.</div>`;
+  }
+  el.innerHTML = html;
+  el.querySelectorAll('tr[data-g]').forEach((tr) => tr.onclick = () => goItems(GVIEW === 'have' ? 'all' : 'sold', 'new', tr.dataset.g));
 }
 
 function drawChart() {
@@ -496,9 +638,21 @@ function openEdit(key) {
   document.getElementById('eAsked').value = r.asked != null ? r.asked : '';
   document.getElementById('eSold').value = r.sold != null ? r.sold : '';
   document.getElementById('eDate').value = r.dateSold || '';
+  const pg = PLACES[r.key] || {};
+  document.getElementById('eGroup').innerHTML = `<option value="">Auto: ${esc(r.autoGroup)}</option>` +
+    GROUPS.map((g) => `<option value="${esc(g)}" ${pg.group === g ? 'selected' : ''}>${esc(g)}</option>`).join('');
+  fillSpots(pg.spot || '');
   updatePreview();
   document.getElementById('veil').classList.add('open');
 }
+
+function fillSpots(selected) {
+  const g = document.getElementById('eGroup').value || EDIT.autoGroup;
+  const def = GROUP_SPOTS[g];
+  document.getElementById('eSpot').innerHTML = `<option value="">${def ? 'Auto: ' + esc(def) : 'Not set'}</option>` +
+    SPOTS.map((s) => `<option value="${s}" ${selected === s ? 'selected' : ''}>${s}</option>`).join('');
+}
+document.getElementById('eGroup').onchange = () => fillSpots(document.getElementById('eSpot').value);
 
 function updatePreview() {
   const sold = num(document.getElementById('eSold').value);
@@ -522,9 +676,22 @@ document.getElementById('eSave').onclick = () => {
   google.script.run
     .withSuccessHandler((r) => {
       Object.assign(EDIT, r);
-      btn.disabled = false; btn.textContent = 'Save';
-      document.getElementById('veil').classList.remove('open');
-      render();
+      const done = () => {
+        btn.disabled = false; btn.textContent = 'Save';
+        document.getElementById('veil').classList.remove('open');
+        render();
+      };
+      const g = document.getElementById('eGroup').value, sp = document.getElementById('eSpot').value;
+      const old = PLACES[EDIT.key] || {};
+      if ((old.group || '') === g && (old.spot || '') === sp) return done();
+      const row = EDIT;
+      google.script.run
+        .withSuccessHandler(() => {
+          if (g || sp) PLACES[row.key] = { group: g, spot: sp }; else delete PLACES[row.key];
+          place(row); done();
+        })
+        .withFailureHandler((e) => { btn.disabled = false; btn.textContent = 'Save'; alert('Prices saved, but group/spot not saved: ' + e.message); })
+        .savePlace(KEY, row.key, row.item, g, sp);
     })
     .withFailureHandler((e) => { btn.disabled = false; btn.textContent = 'Save'; alert('Not saved: ' + e.message); })
     .saveItem(KEY, EDIT.key, asked, sold, document.getElementById('eDate').value);
