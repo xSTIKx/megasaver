@@ -227,6 +227,20 @@
 
 <script>
 (function () {
+  const BUILD = '20261129025958';
+  async function check() {
+    try {
+      const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
+      const m = t.match(/const BUILD = '(\d+)'/);
+      if (m && m[1] !== BUILD && sessionStorage.getItem('ms-upd') !== m[1]) { sessionStorage.setItem('ms-upd', m[1]); location.reload(); }
+    } catch (e) {}
+  }
+  check();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+})();
+</script>
+<script>
+(function () {
   const API = 'https://script.google.com/macros/s/AKfycbx9c5PX5DcmaHJAcp9TgkrEHzqJPgKmn4BkM8X7GfGsKeQzNXbvHE6CbGUajk3bFvhv/exec';
   // The secret key travels after "#" (never sent to the host). Remember it on this device.
   const m = location.hash.match(/k=([0-9a-f]{20,})/);
