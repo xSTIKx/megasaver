@@ -227,7 +227,7 @@
 
 <script>
 (function () {
-  const BUILD = '20261129025958';
+  const BUILD = '20261129030523';
   async function check() {
     try {
       const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
@@ -301,11 +301,12 @@ const KIND_RULES = [
   ['Halloween & seasonal', /halloween|christmas|xmas|easter|spooky|skeleton|ghost|pumpkin|witch|santa|valentine|advent|ornament|holiday|thanksgiving|nativity|costume/],
   ['Pets', /\bdogs?\b|\bcats?\b|puppy|kitten|\bpets?\b|aquarium|fish tank|bird feeder|leash|harness|\bcollar\b|litter|pee pads|chew toy/],
   ['Food & snacks', /snack|granola|\bchips\b|lollipop|candy|chocolate|\btea\b|tea bags|olive oil|cereal|cookies|protein bar|\bsauce\b|spice|noodle|pringles|quaker|\bnuts\b|jerky|drink mix|\bhoney\b|cappuccino|single serve|krisp|lemon pie/],
+  ['Shoes', /^(?!.*(\bsocks?\b|lipstick|aerator|organi[sz]er|storage|\brack\b)).*(\bboots?\b|\bbooties\b|\bshoes?\b|\bsandals?\b|sneakers?|slippers?|\bheels\b|loafers?|flip ?flops?|\bclogs?\b|\bcleats\b|insoles?|\bcrocs\b)/],
   ['Kids & baby', /\bbaby|infant|toddler|\bkids?\b|children|nursery|\bcrib\b|stroller|diaper|\btoys?\b|puzzle|lego|plush toy|stuffed animal|\bboys?\b|\bgirls?\b|teether|pacifier|dollhouse/],
   ['Beauty & health', /\bhair|shampoo|conditioner|\bskin\b|skincare|serum|lotion|\bcream\b|cr me|moisturi|cleansing|cleanser|facial|face mask|\bspf\b|sunscreen|makeup|eyeshadow|lipstick|\blip\b|mascara|foundation|concealer|\bnails?\b(?! gun)|perfume|fragrance|cologne|olaplex|moroccanoil|whitestrips|teeth|toothbrush|razor|beard|mist spray|cosmetic|curler|straightener|body wash|deodorant|eyelash|\bbrow|argan|dry oil|huile|styling|volume powder|supplement|vitamin|gumm(y|ies)|capsule|vcaps|methylene|berberine|posture corrector|sleep mask/],
   ['Pillows & blankets', /pillow|cushion|blanket|pillowcase|\bthrow\b|couch cover|sofa cover|slipcover|wearable/],
   ['Curtains & bedding', /curtain|drape|blackout|valance|bedding|duvet|comforter|quilt|sheet set|bed sheet|pillowcase|pillow case|mattress|bed skirt|rideaux|rod pocket|sheer|tablecloth|\bshades\b|roller shade/],
-  ['Clothing & shoes', /\bwomen|\bmen'?s\b|\bmen\b|pants|shirt|\btees?\b|sweater|sweatshirt|hoodie(?!.*blanket)|jacket|\bcoat\b|\bvest\b|\bdress(es)?\b|skirt|jeans|leggings|\bshorts\b|socks|underwear|\bbra\b|tunic|cardigan|pajama|\bboots?\b|\bshoes?\b|sandals?|sneakers|slippers|\bheels\b|\bhat\b|\bcap\b|gloves|scarf|apron|backpack|tote bag|handbag|purse|wallet|glasses|watch box|jewelry|necklace|earring|bracelet|\bbelt\b(?!.*(harley|drive))/],
+  ['Clothing & accessories', /\bwomen|\bmen'?s\b|\bmen\b|pants|shirt|\btees?\b|sweater|sweatshirt|hoodie(?!.*blanket)|jacket|\bcoat\b|\bvest\b|\bdress(es)?\b|skirt|jeans|leggings|\bshorts\b|socks|underwear|\bbra\b|tunic|cardigan|pajama|\bhat\b|\bcap\b|gloves|scarf|apron|backpack|tote bag|handbag|purse|wallet|glasses|watch box|jewelry|necklace|earring|bracelet|\bbelt\b(?!.*(harley|drive))/],
   ['Lighting', /\blights?\b|lighting|\blamps?\b|\bbulbs?\b|sconce|chandelier|\bled\b|lantern|candle warmer|light fixture|ceiling|plafonnier/],
   ['Household & cleaning', /laundry|detergent|downy|febreze|cleaner|cleaning|boric|filter|humidifier|shower|faucet|\bsink\b|bathtub|toilet|batter(y|ies)|mop\b|vacuum(?! sealer)|lint remover|trash|\bsink\b|porcelaine|salle de bain|refrigerator|water filter/],
   ['Kitchen', /pastry mat|baking mat|dough mat|tamp(er|ing)|placemat|warming mat|espresso/],
@@ -323,7 +324,7 @@ function kindOf_(name) {
   return 'Other';
 }
 
-const GROUPS = ['Clothing & shoes', 'Beauty & health', 'Curtains & bedding', 'Pillows & blankets', 'Lighting',
+const GROUPS = ['Unsorted', 'Shoes', 'Clothing & accessories', 'Beauty & health', 'Curtains & bedding', 'Pillows & blankets', 'Lighting',
   'Wall & floor decor', 'Kitchen', 'Garden & outdoor', 'Pets', 'Kids & baby', 'Tools, hardware & car', 'Electronics',
   'Household & cleaning', 'Food & snacks', 'Halloween & seasonal', 'Storage & organizing', 'Mystery', 'Other'];
 
@@ -359,7 +360,7 @@ function statusOf(r) {
 
 function load() {
   google.script.run
-    .withSuccessHandler((data) => { ROWS = data.rows; PLACES = data.places || {}; GROUP_SPOTS = data.groupSpots || {}; ROWS.forEach((r) => { if (r.dateSold && r.dateSold < '2020') r.dateSold = null; place(r); }); render(); document.getElementById('sub').textContent = 'Auction resale ledger · ' + data.rows.length + ' items · updated ' + data.updated; })
+    .withSuccessHandler((data) => { ROWS = data.rows; PLACES = data.places || {}; GROUP_SPOTS = data.groupSpots || {}; if (!GROUP_SPOTS.Unsorted) GROUP_SPOTS.Unsorted = 'A0'; ROWS.forEach((r) => { if (r.dateSold && r.dateSold < '2020') r.dateSold = null; place(r); }); render(); document.getElementById('sub').textContent = 'Auction resale ledger · ' + data.rows.length + ' items · updated ' + data.updated; })
     .withFailureHandler((e) => { document.getElementById('app').innerHTML = '<div class="loading err">Could not load: ' + esc(e.message) + '</div>'; })
     .getDashboardData(KEY);
 }
