@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>MegaSaver</title>
 <meta name="theme-color" content="#111111">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -183,6 +183,13 @@
     .hide-sm { display: none; }
     td, th { padding-left: 6px; padding-right: 6px; }
   }
+  /* Feel like an app on the phone: no zoom when typing, no double-tap zoom, no grey tap flash,
+     no text selection or callout when holding a button. */
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  * { -webkit-tap-highlight-color: transparent; }
+  body { touch-action: manipulation; }
+  button, .chip, .kpi, .shelf, .sec-head, .more-row, .gchip, a { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  @media (pointer: coarse) { input.search, .lvl select { font-size: 16px; } }
 </style>
 </head>
 <body data-k="">
@@ -227,7 +234,7 @@
 
 <script>
 (function () {
-  const BUILD = '20261129030523';
+  const BUILD = '20261129031033';
   async function check() {
     try {
       const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
