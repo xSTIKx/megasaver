@@ -271,6 +271,8 @@ let FILTER = 'all';
 let QUERY = '';
 let SORT = 'new';
 let SHOWN = 3; // only the 3 newest when the app opens
+// 3 items unless something is typed in search (then 60). "Show more" adds 10.
+const baseShown = () => (QUERY.trim() ? 60 : 3);
 let EDIT = null;
 let GROUP = 'all';
 let GVIEW = 'have';
@@ -463,7 +465,7 @@ function render() {
   drawTable();
   // Filter chips: redraw only the list, keep the page where it is.
   document.querySelectorAll('#chips .chip').forEach((b) => b.onclick = () => {
-    FILTER = b.dataset.f; SHOWN = 60;
+    FILTER = b.dataset.f; SHOWN = baseShown();
     document.querySelectorAll('#chips .chip').forEach((c) => c.classList.toggle('on', c === b));
     drawTable();
     const chips = document.getElementById('chips');
@@ -475,8 +477,8 @@ function render() {
     t.onclick = () => goItems(f, so);
     t.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goItems(f, so); } };
   });
-  document.getElementById('sort').onchange = (e) => { SORT = e.target.value; SHOWN = 60; drawTable(); };
-  document.getElementById('grp').onchange = (e) => { GROUP = e.target.value; SHOWN = 60; drawTable(); };
+  document.getElementById('sort').onchange = (e) => { SORT = e.target.value; SHOWN = baseShown(); drawTable(); };
+  document.getElementById('grp').onchange = (e) => { GROUP = e.target.value; SHOWN = baseShown(); drawTable(); };
   document.querySelectorAll('.gt').forEach((b) => b.onclick = () => {
     GVIEW = b.dataset.v;
     document.querySelectorAll('.gt').forEach((c) => c.classList.toggle('on', c === b));
@@ -491,7 +493,7 @@ function render() {
   drawOld();
   drawMap();
   const q = document.getElementById('q');
-  q.oninput = () => { QUERY = q.value; SHOWN = 60; drawTable(); };
+  q.oninput = () => { QUERY = q.value; SHOWN = baseShown(); drawTable(); };
 }
 
 function matchFilter(r) {
@@ -524,7 +526,7 @@ function sortList(list) {
 
 // Tap a summary tile: set filter/sort, open Items, scroll to it.
 function goItems(filter, sort, group) {
-  FILTER = filter; SORT = sort; QUERY = ''; SHOWN = 60; GROUP = group || 'all';
+  FILTER = filter; SORT = sort; QUERY = ''; SHOWN = 3; GROUP = group || 'all';
   setClosed('items', false);
   render();
   const box = document.querySelector('[data-sec="items"]');
@@ -555,7 +557,7 @@ function drawTable() {
     : '<div class="muted" style="padding:20px 0">Nothing matches.</div>';
   document.querySelectorAll('tbody tr').forEach((tr) => tr.onclick = () => openEdit(tr.dataset.k));
   const more = document.getElementById('more');
-  if (more) more.onclick = () => { SHOWN = SHOWN < 60 ? 60 : SHOWN + 100; drawTable(); };
+  if (more) more.onclick = () => { SHOWN += 10; drawTable(); };
   const less = document.getElementById('less');
   if (less) less.onclick = () => {
     SHOWN = 3; drawTable();
@@ -688,7 +690,7 @@ function openShelf(row, sh) {
   body.querySelectorAll('[data-rm]').forEach((b) => b.onclick = () => setGroupSpot(b.dataset.rm, ''));
   body.querySelectorAll('[data-see]').forEach((a) => a.onclick = () => {
     document.getElementById('veil2').classList.remove('open');
-    FILTER = 'stock'; SORT = 'old'; GROUP = 'all'; QUERY = a.dataset.see; SHOWN = 60;
+    FILTER = 'stock'; SORT = 'old'; GROUP = 'all'; QUERY = a.dataset.see; SHOWN = baseShown();
     setClosed('items', false); render();
     const box = document.querySelector('[data-sec="items"]'); if (box) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
