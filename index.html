@@ -138,6 +138,21 @@
   .gchip button { background: none; border: 0; color: var(--muted); font-size: 16px; line-height: 1; cursor: pointer; padding: 0 4px; }
   .lvl select { width: 100%; background: var(--panel-2); border: 1px solid var(--line); color: var(--text); font: 600 14px var(--sans); padding: 9px 10px; border-radius: 10px; outline: none; }
   .sheet.tall { max-height: 88vh; overflow-y: auto; }
+  .gtabs .edit-g { margin-left: auto; }
+  .grow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .grow input.gwords { flex-basis: 100%; font: 500 16px var(--sans); color: var(--muted); padding: 7px 11px; background: transparent; }
+  .sortbox { border: 1px solid var(--line-strong); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+  .sortbox .btn { width: 100%; }
+  .sortbox .btn:disabled { opacity: .45; }
+  .sortbox .hint { color: var(--muted); font-size: 12.5px; margin-top: 8px; line-height: 1.5; }
+  .grow input { flex: 1; min-width: 0; background: var(--panel-2); border: 1px solid var(--line); color: var(--text); font: 600 16px var(--sans); padding: 9px 11px; border-radius: 10px; outline: none; }
+  .grow input:focus { border-color: var(--gold); }
+  .grow .gcount { color: var(--muted); font-size: 12px; min-width: 28px; text-align: right; }
+  .gbtn { background: transparent; border: 1px solid var(--line-strong); color: var(--text); font: 700 13px var(--sans); padding: 9px 12px; border-radius: 10px; cursor: pointer; }
+  .gbtn.ok { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+  .gbtn.del { color: var(--red); font-size: 17px; padding: 6px 11px; }
+  .gbtn[hidden] { display: none; }
+  .grow.add { border-bottom: 0; margin-top: 8px; }
   .agek { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
   .agek .kpi { padding: 14px; cursor: pointer; }
   .agek .kpi.on { border-color: var(--gold); }
@@ -232,9 +247,18 @@
   </div>
 </div>
 
+<div class="veil" id="veil3">
+  <div class="sheet tall" role="dialog" aria-modal="true">
+    <h3>Edit groups</h3>
+    <div class="meta">Rename a group, delete it, or add a new one. Shelf spots and items you placed by hand follow a renamed group. The small line under each name = words used to find its items.</div>
+    <div id="gBody"></div>
+    <div class="btns"><button class="btn" id="gClose">Done</button></div>
+  </div>
+</div>
+
 <script>
 (function () {
-  const BUILD = '20261129031033';
+  const BUILD = '20261202110318';
   async function check() {
     try {
       const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
@@ -268,9 +292,11 @@
     const api = {
       withSuccessHandler(f) { ok = f; return api; },
       withFailureHandler(f) { fail = f; return api; },
-      getDashboardData() { call('GET').then((j) => ok({ rows: j.rows, places: j.places, groupSpots: j.groupSpots, updated: j.updated })).catch(fail); },
+      getDashboardData() { call('GET').then((j) => ok({ rows: j.rows, places: j.places, groupSpots: j.groupSpots, groups: j.groups, updated: j.updated })).catch(fail); },
       savePlace(dk, key, item, group, spot) { call('POST', { k: window.__MS_KEY, action: 'place', key, item, group, spot }).then((j) => ok(j.result)).catch(fail); },
-      saveGroupSpot(dk, group, spot) { call('POST', { k: window.__MS_KEY, action: 'groupSpot', group, spot }).then((j) => ok(j.result)).catch(fail); },
+      saveGroupSpot(dk, group, spots) { call('POST', { k: window.__MS_KEY, action: 'groupSpot', group, spots }).then((j) => ok(j.result)).catch(fail); },
+      sortOther(dk) { call('POST', { k: window.__MS_KEY, action: 'sortOther' }).then((j) => ok(j.result)).catch(fail); },
+      editGroup(dk, op, name, newName) { call('POST', { k: window.__MS_KEY, action: 'group', op, name, newName }).then((j) => ok(j.result)).catch(fail); },
       saveItem(dk, key, asked, sold, dateSold) { call('POST', { k: window.__MS_KEY, action: 'save', key, asked, sold, dateSold }).then((j) => ok(j.result)).catch(fail); },
       removeItem(dk, key, reason) { call('POST', { k: window.__MS_KEY, action: 'remove', key, reason }).then((j) => ok(j.result)).catch(fail); },
     };
@@ -311,8 +337,8 @@ const KIND_RULES = [
   ['Shoes', /^(?!.*(\bsocks?\b|lipstick|aerator|organi[sz]er|storage|\brack\b)).*(\bboots?\b|\bbooties\b|\bshoes?\b|\bsandals?\b|sneakers?|slippers?|\bheels\b|loafers?|flip ?flops?|\bclogs?\b|\bcleats\b|insoles?|\bcrocs\b)/],
   ['Kids & baby', /\bbaby|infant|toddler|\bkids?\b|children|nursery|\bcrib\b|stroller|diaper|\btoys?\b|puzzle|lego|plush toy|stuffed animal|\bboys?\b|\bgirls?\b|teether|pacifier|dollhouse/],
   ['Beauty & health', /\bhair|shampoo|conditioner|\bskin\b|skincare|serum|lotion|\bcream\b|cr me|moisturi|cleansing|cleanser|facial|face mask|\bspf\b|sunscreen|makeup|eyeshadow|lipstick|\blip\b|mascara|foundation|concealer|\bnails?\b(?! gun)|perfume|fragrance|cologne|olaplex|moroccanoil|whitestrips|teeth|toothbrush|razor|beard|mist spray|cosmetic|curler|straightener|body wash|deodorant|eyelash|\bbrow|argan|dry oil|huile|styling|volume powder|supplement|vitamin|gumm(y|ies)|capsule|vcaps|methylene|berberine|posture corrector|sleep mask/],
-  ['Pillows & blankets', /pillow|cushion|blanket|pillowcase|\bthrow\b|couch cover|sofa cover|slipcover|wearable/],
-  ['Curtains & bedding', /curtain|drape|blackout|valance|bedding|duvet|comforter|quilt|sheet set|bed sheet|pillowcase|pillow case|mattress|bed skirt|rideaux|rod pocket|sheer|tablecloth|\bshades\b|roller shade/],
+  ['Bedding', /pillow|cushion|blanket|\bthrow\b|couch cover|sofa cover|slipcover|wearable|bedding|duvet|comforter|quilt|sheet set|bed sheet|fitted sheet|mattress|bed skirt/],
+  ['Curtains', /curtain|drape|blackout|valance|rideaux|rod pocket|sheer|tablecloth|\bshades\b|roller shade/],
   ['Clothing & accessories', /\bwomen|\bmen'?s\b|\bmen\b|pants|shirt|\btees?\b|sweater|sweatshirt|hoodie(?!.*blanket)|jacket|\bcoat\b|\bvest\b|\bdress(es)?\b|skirt|jeans|leggings|\bshorts\b|socks|underwear|\bbra\b|tunic|cardigan|pajama|\bhat\b|\bcap\b|gloves|scarf|apron|backpack|tote bag|handbag|purse|wallet|glasses|watch box|jewelry|necklace|earring|bracelet|\bbelt\b(?!.*(harley|drive))/],
   ['Lighting', /\blights?\b|lighting|\blamps?\b|\bbulbs?\b|sconce|chandelier|\bled\b|lantern|candle warmer|light fixture|ceiling|plafonnier/],
   ['Household & cleaning', /laundry|detergent|downy|febreze|cleaner|cleaning|boric|filter|humidifier|shower|faucet|\bsink\b|bathtub|toilet|batter(y|ies)|mop\b|vacuum(?! sealer)|lint remover|trash|\bsink\b|porcelaine|salle de bain|refrigerator|water filter/],
@@ -331,9 +357,24 @@ function kindOf_(name) {
   return 'Other';
 }
 
-const GROUPS = ['Unsorted', 'Shoes', 'Clothing & accessories', 'Beauty & health', 'Curtains & bedding', 'Pillows & blankets', 'Lighting',
+// Group list comes from the Sheet ("Groups" tab): [{ name, rule }]. rule = which name rule above fills it.
+let GROUPS = [];
+const DEFAULT_GROUPS = ['Unsorted', 'Shoes', 'Clothing & accessories', 'Beauty & health', 'Curtains', 'Bedding', 'Lighting',
   'Wall & floor decor', 'Kitchen', 'Garden & outdoor', 'Pets', 'Kids & baby', 'Tools, hardware & car', 'Electronics',
-  'Household & cleaning', 'Food & snacks', 'Halloween & seasonal', 'Storage & organizing', 'Mystery', 'Other'];
+  'Household & cleaning', 'Food & snacks', 'Halloween & seasonal', 'Storage & organizing', 'Mystery', 'Other']
+  .map((n) => ({ name: n, rule: n === 'Unsorted' ? '' : n }));
+let RULE_GROUP = {};
+let GROUP_LIST = []; // [{ name, rule, words }]
+let FALLBACK = 'Other';
+function setGroups(list) {
+  GROUP_LIST = list;
+  GROUPS = list.map((g) => g.name);
+  RULE_GROUP = {};
+  list.forEach((g) => { if (g.rule && !RULE_GROUP[g.rule]) RULE_GROUP[g.rule] = g.name; });
+  FALLBACK = RULE_GROUP.Other || 'Other';
+  if (GROUP !== 'all' && !GROUPS.includes(GROUP)) GROUP = 'all';
+}
+const spotsOf = (g) => GROUP_SPOTS[g] || [];
 
 // Warehouse: row letter + shelf + level. Shelf 1 = nearest the door, level 1 = bottom.
 // Row A has 3 sections plus A0 (unsorted), no levels. Every other shelf has 3 levels.
@@ -352,10 +393,11 @@ const ageDays = (iso) => iso ? Math.floor((Date.now() - new Date(iso + 'T12:00:0
 // Group and spot for one item: set by hand first, else guessed group and that group's default spot.
 function place(r) {
   const p = PLACES[r.key] || {};
-  r.autoGroup = r.autoGroup || kindOf_(r.item);
-  r.group = p.group || r.autoGroup;
+  r.autoGroup = RULE_GROUP[kindOf_(r.item)] || FALLBACK;
+  r.group = p.group && GROUPS.includes(p.group) ? p.group : r.autoGroup;
   r.ownSpot = p.spot || '';
-  r.spot = r.ownSpot || GROUP_SPOTS[r.group] || '';
+  r.spots = r.ownSpot ? [r.ownSpot] : spotsOf(r.group);
+  r.spot = r.spots.join(', ');
   r.age = ageDays(r.date);
 }
 
@@ -367,9 +409,16 @@ function statusOf(r) {
 
 function load() {
   google.script.run
-    .withSuccessHandler((data) => { ROWS = data.rows; PLACES = data.places || {}; GROUP_SPOTS = data.groupSpots || {}; if (!GROUP_SPOTS.Unsorted) GROUP_SPOTS.Unsorted = 'A0'; ROWS.forEach((r) => { if (r.dateSold && r.dateSold < '2020') r.dateSold = null; place(r); }); render(); document.getElementById('sub').textContent = 'Auction resale ledger · ' + data.rows.length + ' items · updated ' + data.updated; })
+    .withSuccessHandler((data) => { ROWS = data.rows; PLACES = data.places || {}; setGroups(data.groups && data.groups.length ? data.groups : DEFAULT_GROUPS); setGroupSpots(data.groupSpots); ROWS.forEach((r) => { if (r.dateSold && r.dateSold < '2020') r.dateSold = null; place(r); }); render(); document.getElementById('sub').textContent = 'Auction resale ledger · ' + data.rows.length + ' items · updated ' + data.updated; })
     .withFailureHandler((e) => { document.getElementById('app').innerHTML = '<div class="loading err">Could not load: ' + esc(e.message) + '</div>'; })
     .getDashboardData(KEY);
+}
+
+// Older API versions sent one spot per group as text; now it's a list.
+function setGroupSpots(gs) {
+  GROUP_SPOTS = {};
+  Object.keys(gs || {}).forEach((g) => { const v = gs[g]; GROUP_SPOTS[g] = Array.isArray(v) ? v : String(v || '').split(',').map((x) => x.trim()).filter(Boolean); });
+  if (!spotsOf('Unsorted').length) GROUP_SPOTS.Unsorted = ['A0'];
 }
 
 const CHEV = '<span class="chev" aria-hidden="true"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5l4 4 4-4"/></svg></span>';
@@ -457,6 +506,7 @@ function render() {
         <div class="gtabs">
           <button class="chip gt ${GVIEW === 'have' ? 'on' : ''}" data-v="have">What you have</button>
           <button class="chip gt ${GVIEW === 'fast' ? 'on' : ''}" data-v="fast">Sells fastest</button>
+          <button class="chip edit-g" id="editGroups">Edit groups</button>
         </div>
         <div id="gtbl"></div>
       </div>
@@ -512,6 +562,7 @@ function render() {
     drawChart();
   });
   drawGroups(); // groups table
+  document.getElementById('editGroups').onclick = openGroupsEditor;
   drawOld();
   drawMap();
   const q = document.getElementById('q');
@@ -558,7 +609,7 @@ function goItems(filter, sort, group) {
 function drawTable() {
   const q = QUERY.trim().toLowerCase();
   const list = ROWS.filter((r) => matchFilter(r) && (GROUP === 'all' || r.group === GROUP) &&
-    (!q || r.item.toLowerCase().includes(q) || String(r.lot).includes(q) || r.invoice.toLowerCase().includes(q) || (q.length >= 2 && /^[a-e]\d/.test(q) && r.spot.toLowerCase().startsWith(q))));
+    (!q || r.item.toLowerCase().includes(q) || String(r.lot).includes(q) || r.invoice.toLowerCase().includes(q) || (q.length >= 2 && /^[a-e]\d/.test(q) && r.spots.some((sp) => sp.toLowerCase().startsWith(q)))));
   sortList(list);
   const rows = list.slice(0, SHOWN).map((r) => {
     const st = statusOf(r);
@@ -618,7 +669,7 @@ function drawGroups() {
     const max = Math.max(...gs.map((g) => g.items));
     html = `<table><thead><tr><th>Group</th><th class="num">Items</th><th class="num hide-sm">In stock</th><th class="num">Sold</th><th class="num hide-sm">Spent</th><th class="num">Profit on sold</th></tr></thead><tbody>` +
       gs.map((g) => `<tr data-g="${esc(g.name)}">
-        <td class="item"><div class="iname">${esc(g.name)}${GROUP_SPOTS[g.name] ? `<span class="spot">${esc(GROUP_SPOTS[g.name])}</span>` : ''}</div><div class="bar-bg"><div class="bar-in" style="width:${(g.items / max * 100).toFixed(1)}%"></div></div></td>
+        <td class="item"><div class="iname">${esc(g.name)}${spotsOf(g.name).map((sp) => `<span class="spot">${esc(sp)}</span>`).join('')}</div><div class="bar-bg"><div class="bar-in" style="width:${(g.items / max * 100).toFixed(1)}%"></div></div></td>
         <td class="num">${g.items}</td><td class="num hide-sm">${g.stock}</td><td class="num">${g.sold}</td>
         <td class="num hide-sm">${money0(g.cost)}</td>
         <td class="num">${g.sold ? `<span class="${g.profit >= 0 ? 'pos' : 'neg'}">${g.profit >= 0 ? '+' : ''}${money0(g.profit)}</span>` : '<span class="muted">—</span>'}</td></tr>`).join('') +
@@ -657,15 +708,15 @@ function drawOld() {
   const label = (B.find((b) => b[0] === AGEB) || B[1])[2];
   el.innerHTML = `<div class="agek">${tiles}</div>` + (gs.length ?
     `<table><thead><tr><th>${label}, by group</th><th class="num">Spot</th><th class="num">Items</th><th class="num hide-sm">Listed</th><th class="num">Cost</th></tr></thead><tbody>` +
-    gs.map((g) => `<tr data-g="${esc(g)}"><td class="item"><div class="iname">${esc(g)}</div></td><td class="num">${GROUP_SPOTS[g] ? `<span class="spot">${esc(GROUP_SPOTS[g])}</span>` : '<span class="muted">—</span>'}</td><td class="num">${by[g].n}</td><td class="num hide-sm">${by[g].listed}</td><td class="num">${money0(by[g].cost)}</td></tr>`).join('') +
+    gs.map((g) => `<tr data-g="${esc(g)}"><td class="item"><div class="iname">${esc(g)}</div></td><td class="num">${spotsOf(g).length ? spotsOf(g).map((sp) => `<span class="spot">${esc(sp)}</span>`).join('') : '<span class="muted">—</span>'}</td><td class="num">${by[g].n}</td><td class="num hide-sm">${by[g].listed}</td><td class="num">${money0(by[g].cost)}</td></tr>`).join('') +
     '</tbody></table>' : '<div class="muted" style="padding:12px 0">Nothing in this range.</div>');
   el.querySelectorAll('[data-b]').forEach((t) => t.onclick = () => { AGEB = Number(t.dataset.b); drawOld(); });
   el.querySelectorAll('tr[data-g]').forEach((tr) => tr.onclick = () => goItems(AGEB >= 60 ? 'old' : 'stock', 'old', tr.dataset.g));
 }
 
-function spotItems(code) { return ROWS.filter((r) => r.sold == null && r.spot === code); }
-function shelfItems(row, sh) { const p = row + sh; return ROWS.filter((r) => r.sold == null && (r.spot === p || r.spot.startsWith(p + '-'))); }
-function groupsAt(code) { return GROUPS.filter((g) => GROUP_SPOTS[g] === code); }
+function spotItems(code) { return ROWS.filter((r) => r.sold == null && r.spots.includes(code)); }
+function shelfItems(row, sh) { const p = row + sh; return ROWS.filter((r) => r.sold == null && r.spots.some((sp) => sp === p || sp.startsWith(p + '-'))); }
+function groupsAt(code) { return GROUPS.filter((g) => spotsOf(g).includes(code)); }
 
 function drawMap() {
   const el = document.getElementById('whMap');
@@ -686,7 +737,7 @@ function drawMap() {
   h += cell('E', 1, 5, 1, 12);
   h += stack('D', 6, [[2, 12], [1, 12]]);
   h += '</div>';
-  const un = GROUPS.filter((g) => !GROUP_SPOTS[g] && ROWS.some((r) => r.group === g && r.sold == null && !r.ownSpot));
+  const un = GROUPS.filter((g) => !spotsOf(g).length && ROWS.some((r) => r.group === g && r.sold == null && !r.ownSpot));
   h += un.length ? `<div class="unplaced"><b style="color:var(--gold-soft)">No spot yet:</b> ${un.map(esc).join(' · ')}</div>` : '<div class="unplaced">Every group has a spot.</div>';
   el.innerHTML = h;
   el.querySelectorAll('.shelf').forEach((c) => c.onclick = () => openShelf(c.dataset.row, Number(c.dataset.sh)));
@@ -704,12 +755,12 @@ function openShelf(row, sh) {
     const n = spotItems(code).length;
     const free = GROUPS.filter((g) => !gs.includes(g));
     return `<div class="lvl"><div class="lvl-h"><b>${code}${lv ? ` <span class="muted" style="font-weight:500;font-size:12.5px">${lv === '3' ? 'top' : lv === '1' ? 'bottom' : 'middle'}</span>` : ''}</b>${n ? `<a data-see="${code}">See ${n} item${n === 1 ? '' : 's'} ›</a>` : '<span class="muted" style="font-size:12.5px">no items</span>'}</div>
-      <div class="gchips">${gs.length ? gs.map((g) => `<span class="gchip">${esc(g)}<button data-rm="${esc(g)}" aria-label="Remove ${esc(g)}">×</button></span>`).join('') : '<span class="muted" style="font-size:12.5px">No group here yet</span>'}</div>
-      <select data-add="${code}"><option value="">+ Add a group here…</option>${free.map((g) => `<option value="${esc(g)}">${esc(g)}${GROUP_SPOTS[g] ? ' (now ' + esc(GROUP_SPOTS[g]) + ')' : ''}</option>`).join('')}</select></div>`;
+      <div class="gchips">${gs.length ? gs.map((g) => `<span class="gchip">${esc(g)}<button data-rm="${esc(g)}" data-code="${code}" aria-label="Remove ${esc(g)}">×</button></span>`).join('') : '<span class="muted" style="font-size:12.5px">No group here yet</span>'}</div>
+      <select data-add="${code}"><option value="">+ Add a group here…</option>${free.map((g) => `<option value="${esc(g)}">${esc(g)}${spotsOf(g).length ? ' (also ' + esc(spotsOf(g).join(', ')) + ')' : ''}</option>`).join('')}</select></div>`;
   }).join('');
   const body = document.getElementById('sBody');
-  body.querySelectorAll('[data-add]').forEach((sel) => sel.onchange = () => { if (sel.value) setGroupSpot(sel.value, sel.dataset.add); });
-  body.querySelectorAll('[data-rm]').forEach((b) => b.onclick = () => setGroupSpot(b.dataset.rm, ''));
+  body.querySelectorAll('[data-add]').forEach((sel) => sel.onchange = () => { if (sel.value) setGroupSpot(sel.value, spotsOf(sel.value).concat(sel.dataset.add)); });
+  body.querySelectorAll('[data-rm]').forEach((b) => b.onclick = () => setGroupSpot(b.dataset.rm, spotsOf(b.dataset.rm).filter((x) => x !== b.dataset.code)));
   body.querySelectorAll('[data-see]').forEach((a) => a.onclick = () => {
     document.getElementById('veil2').classList.remove('open');
     FILTER = 'stock'; SORT = 'old'; GROUP = 'all'; QUERY = a.dataset.see; SHOWN = baseShown();
@@ -719,22 +770,122 @@ function openShelf(row, sh) {
   document.getElementById('veil2').classList.add('open');
 }
 
-function setGroupSpot(group, code) {
+function setGroupSpot(group, spots) {
   const body = document.getElementById('sBody');
   body.style.opacity = .5;
   google.script.run
     .withSuccessHandler(() => {
-      if (code) GROUP_SPOTS[group] = code; else delete GROUP_SPOTS[group];
+      if (spots.length) GROUP_SPOTS[group] = spots; else delete GROUP_SPOTS[group];
       ROWS.forEach(place);
       body.style.opacity = 1;
       openShelf(SHELF.row, SHELF.sh);
       drawMap(); drawOld(); drawGroups();
     })
     .withFailureHandler((e) => { body.style.opacity = 1; alert('Not saved: ' + e.message); openShelf(SHELF.row, SHELF.sh); })
-    .saveGroupSpot(KEY, group, code);
+    .saveGroupSpot(KEY, group, spots);
 }
 document.getElementById('sClose').onclick = () => { document.getElementById('veil2').classList.remove('open'); drawTable(); };
 document.getElementById('veil2').onclick = (e) => { if (e.target.id === 'veil2') { document.getElementById('veil2').classList.remove('open'); drawTable(); } };
+
+// ---- Edit groups (add / rename / delete / words)
+// Same as wordsRegex_ in Code.gs.
+function wordsRegex_(words) {
+  const stem = (w) => /ss$/.test(w) ? w : /(s|x|z|ch|sh)es$/.test(w) ? w.slice(0, -2) : /s$/.test(w) ? w.slice(0, -1) : w;
+  const parts = String(words || '').split(',').map((w) => w.trim().toLowerCase()).filter((w) => w.length >= 2)
+    .map((w) => stem(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:es|s)?');
+  return parts.length ? new RegExp('\\b(?:' + parts.join('|') + ')\\b') : null;
+}
+// Items in the catch-all group, not placed by hand, that some group's words now match.
+function otherMatches() {
+  const tests = GROUP_LIST.filter((g) => g.name !== FALLBACK).map((g) => ({ name: g.name, re: wordsRegex_(g.words) })).filter((t) => t.re);
+  const out = [];
+  ROWS.forEach((r) => {
+    if ((PLACES[r.key] || {}).group || r.autoGroup !== FALLBACK) return;
+    const s = r.item.toLowerCase();
+    const hit = tests.find((t) => t.re.test(s));
+    if (hit) out.push(hit.name);
+  });
+  return out;
+}
+
+function openGroupsEditor() { drawGroupsEditor(); document.getElementById('veil3').classList.add('open'); }
+function closeGroupsEditor() { document.getElementById('veil3').classList.remove('open'); }
+function drawGroupsEditor() {
+  const count = (g) => ROWS.filter((r) => r.group === g).length;
+  const body = document.getElementById('gBody');
+  const inOther = ROWS.filter((r) => r.group === FALLBACK && !(PLACES[r.key] || {}).group).length;
+  const hits = otherMatches().length;
+  body.innerHTML = `<div class="sortbox"><button class="btn primary" id="gSort" ${hits ? '' : 'disabled'}>Sort "${esc(FALLBACK)}" items again${hits ? ` · ${hits} will move` : ''}</button>
+      <div class="hint">${inOther} item${inOther === 1 ? ' is' : 's are'} in "${esc(FALLBACK)}". Each one goes to the first group whose words are in its name. Items you placed by hand are never touched.${hits ? '' : ' Nothing matches yet: add words to a group below.'}</div></div>` +
+    GROUP_LIST.map((gr) => { const g = gr.name; return `<div class="grow" data-name="${esc(g)}">
+      <input class="gname" value="${esc(g)}" aria-label="Group name" enterkeyhint="done">
+      <span class="gcount">${count(g)}</span>
+      <button class="gbtn ok" data-ok hidden>Save</button>
+      ${g === FALLBACK ? '' : `<button class="gbtn del" data-del aria-label="Delete ${esc(g)}">×</button>
+      <input class="gwords" value="${esc(gr.words || '')}" placeholder="Words to find it by, e.g. tent, tarp" aria-label="Words for ${esc(g)}" enterkeyhint="done">`}
+    </div>`; }).join('') +
+    `<div class="grow add"><input id="gNew" placeholder="New group name" enterkeyhint="done"><button class="gbtn ok" id="gAdd">Add</button></div>`;
+  body.querySelectorAll('.grow[data-name]').forEach((row) => {
+    const name = row.dataset.name, inp = row.querySelector('.gname'), wds = row.querySelector('.gwords'), ok = row.querySelector('[data-ok]'), del = row.querySelector('[data-del]');
+    const oldWords = (GROUP_LIST.find((g) => g.name === name) || {}).words || '';
+    const changed = () => ({ n: inp.value.trim() && inp.value.trim() !== name, w: wds && wds.value.trim() !== oldWords });
+    const upd = () => { const c = changed(); ok.hidden = !(c.n || c.w); };
+    inp.oninput = upd; if (wds) wds.oninput = upd;
+    const save = () => {
+      const c = changed();
+      if (!c.n && !c.w) return;
+      const rename = () => c.n ? editGroup('rename', name, inp.value.trim()) : null;
+      if (c.w) editGroup('words', name, wds.value.trim(), rename); else rename();
+    };
+    ok.onclick = save;
+    [inp, wds].forEach((x) => { if (x) x.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); save(); } }; });
+    if (del) del.onclick = () => {
+      const n = count(name);
+      const auto = Object.values(RULE_GROUP).includes(name);
+      const msg = `Delete "${name}"?` + (n ? `\n\nIts ${n} item${n === 1 ? '' : 's'} will go ${auto ? 'to "' + FALLBACK + '"' : 'back to their automatic group'}. Its shelf spots are cleared.` : '');
+      if (confirm(msg)) editGroup('delete', name, '');
+    };
+  });
+  const add = () => { const v = document.getElementById('gNew').value.trim(); if (v) editGroup('add', '', v); };
+  document.getElementById('gSort').onclick = sortOther;
+  document.getElementById('gAdd').onclick = add;
+  document.getElementById('gNew').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } };
+}
+function editGroup(op, name, newName, then) {
+  const body = document.getElementById('gBody');
+  body.style.opacity = .5; body.style.pointerEvents = 'none';
+  const done = () => { body.style.opacity = 1; body.style.pointerEvents = ''; };
+  google.script.run
+    .withSuccessHandler((res) => {
+      if (op === 'rename' && GROUP === name) GROUP = newName;
+      PLACES = res.places || {}; setGroups(res.groups); setGroupSpots(res.groupSpots);
+      ROWS.forEach(place);
+      done(); render(); drawGroupsEditor();
+      if (then) then();
+    })
+    .withFailureHandler((e) => { done(); alert('Not saved: ' + e.message); drawGroupsEditor(); })
+    .editGroup(KEY, op, name, newName);
+}
+function sortOther() {
+  const n = otherMatches().length;
+  if (!confirm(`Move ${n} item${n === 1 ? '' : 's'} out of "${FALLBACK}" into the groups whose words match?\n\nItems you placed by hand are not touched. You can still move any item by hand afterwards.`)) return;
+  const body = document.getElementById('gBody');
+  body.style.opacity = .5; body.style.pointerEvents = 'none';
+  const done = () => { body.style.opacity = 1; body.style.pointerEvents = ''; };
+  google.script.run
+    .withSuccessHandler((res) => {
+      PLACES = res.places || {};
+      ROWS.forEach(place);
+      done(); render(); drawGroupsEditor();
+      const m = Object.keys(res.moved || {}).sort((a, b) => res.moved[b] - res.moved[a]);
+      const total = m.reduce((a, g) => a + res.moved[g], 0);
+      alert(total ? `Moved ${total} item${total === 1 ? '' : 's'}:\n` + m.map((g) => `${g}: ${res.moved[g]}`).join('\n') + `\n\n${res.left} still in "${FALLBACK}".` : 'Nothing matched.');
+    })
+    .withFailureHandler((e) => { done(); alert('Not sorted: ' + e.message); })
+    .sortOther(KEY);
+}
+document.getElementById('gClose').onclick = closeGroupsEditor;
+document.getElementById('veil3').onclick = (e) => { if (e.target.id === 'veil3') closeGroupsEditor(); };
 
 function drawChart() {
   const sub = document.getElementById('statSub');
@@ -840,7 +991,7 @@ function openEdit(key) {
 
 function fillSpots(selected) {
   const g = document.getElementById('eGroup').value || EDIT.autoGroup;
-  const def = GROUP_SPOTS[g];
+  const def = spotsOf(g).join(', ');
   document.getElementById('eSpot').innerHTML = `<option value="">${def ? 'Auto: ' + esc(def) : 'Not set'}</option>` +
     SPOTS.map((s) => `<option value="${s}" ${selected === s ? 'selected' : ''}>${s === 'A0' ? 'A0 (unsorted)' : s}</option>`).join('');
 }
