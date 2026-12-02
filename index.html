@@ -139,20 +139,31 @@
   .lvl select { width: 100%; background: var(--panel-2); border: 1px solid var(--line); color: var(--text); font: 600 14px var(--sans); padding: 9px 10px; border-radius: 10px; outline: none; }
   .sheet.tall { max-height: 88vh; overflow-y: auto; }
   .gtabs .edit-g { margin-left: auto; }
-  .grow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
-  .grow input.gwords { flex-basis: 100%; font: 500 16px var(--sans); color: var(--muted); padding: 7px 11px; background: transparent; }
-  .sortbox { border: 1px solid var(--line-strong); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
-  .sortbox .btn { width: 100%; }
-  .sortbox .btn:disabled { opacity: .45; }
-  .sortbox .hint { color: var(--muted); font-size: 12.5px; margin-top: 8px; line-height: 1.5; }
+  .grow { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .grow input.gname, .grow input.gwords { background: transparent; border: 1px solid transparent; padding: 4px 8px; border-radius: 8px; }
+  .grow input.gname { font-weight: 600; }
+  .grow input.gwords { flex-basis: 100%; font-weight: 400; color: var(--muted); padding-top: 0; }
+  .grow input.gname:focus, .grow input.gwords:focus { border-color: var(--gold); background: var(--panel-2); padding-top: 4px; }
+  .grow input.gwords::placeholder { color: var(--faint); }
+  .sortrow { display: flex; gap: 8px; margin: 4px 0 6px; }
+  .sortrow .chip { flex: 1; }
+  .sortrow .chip:disabled { opacity: .4; cursor: default; }
+  .sortrow .chip:not(:disabled) { color: var(--gold-soft); border-color: var(--gold); }
+  .hint { color: var(--muted); font-size: 12.5px; line-height: 1.5; margin: 4px 0 10px; }
+  /* small "i": tap to show the explanation; hidden by default */
+  .info { flex: none; display: inline-grid; place-items: center; width: 19px; height: 19px; margin-left: 9px; vertical-align: 3px; border-radius: 99px; border: 1px solid var(--line-strong); background: transparent; color: var(--muted); font: italic 600 12px/1 Georgia, serif; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .info-open .info { color: var(--gold); border-color: var(--gold); }
+  .desc { display: none; }
+  .info-open .desc { display: block; }
   .grow input { flex: 1; min-width: 0; background: var(--panel-2); border: 1px solid var(--line); color: var(--text); font: 600 16px var(--sans); padding: 9px 11px; border-radius: 10px; outline: none; }
   .grow input:focus { border-color: var(--gold); }
-  .grow .gcount { color: var(--muted); font-size: 12px; min-width: 28px; text-align: right; }
-  .gbtn { background: transparent; border: 1px solid var(--line-strong); color: var(--text); font: 700 13px var(--sans); padding: 9px 12px; border-radius: 10px; cursor: pointer; }
+  .grow .gcount { color: var(--faint); font-size: 12px; min-width: 24px; text-align: right; }
+  .gbtn { background: transparent; border: 1px solid var(--line-strong); color: var(--text); font: 700 12.5px var(--sans); padding: 6px 12px; border-radius: 99px; cursor: pointer; }
   .gbtn.ok { background: var(--gold); color: var(--ink); border-color: var(--gold); }
-  .gbtn.del { color: var(--red); font-size: 17px; padding: 6px 11px; }
+  .gbtn.del { border: 0; color: var(--faint); font-size: 19px; font-weight: 400; padding: 2px 8px; }
   .gbtn[hidden] { display: none; }
   .grow.add { border-bottom: 0; margin-top: 8px; }
+  .grow.add input { flex: 1; min-width: 0; background: var(--panel-2); border: 1px solid var(--line); padding: 8px 11px; }
   .agek { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
   .agek .kpi { padding: 14px; cursor: pointer; }
   .agek .kpi.on { border-color: var(--gold); }
@@ -249,8 +260,8 @@
 
 <div class="veil" id="veil3">
   <div class="sheet tall" role="dialog" aria-modal="true">
-    <h3>Edit groups</h3>
-    <div class="meta">Rename a group, delete it, or add a new one. Shelf spots and items you placed by hand follow a renamed group. The small line under each name = words used to find its items.</div>
+    <h3>Edit groups<button class="info" aria-label="What is this?">i</button></h3>
+    <div class="meta desc">Tap a name to rename it, × to delete, or add a new group at the bottom. Shelf spots and items you placed by hand follow a renamed group. The grey line under each name = words used to find its items.</div>
     <div id="gBody"></div>
     <div class="btns"><button class="btn" id="gClose">Done</button></div>
   </div>
@@ -258,7 +269,7 @@
 
 <script>
 (function () {
-  const BUILD = '20261202110318';
+  const BUILD = '20261202111859';
   async function check() {
     try {
       const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
@@ -295,7 +306,7 @@
       getDashboardData() { call('GET').then((j) => ok({ rows: j.rows, places: j.places, groupSpots: j.groupSpots, groups: j.groups, updated: j.updated })).catch(fail); },
       savePlace(dk, key, item, group, spot) { call('POST', { k: window.__MS_KEY, action: 'place', key, item, group, spot }).then((j) => ok(j.result)).catch(fail); },
       saveGroupSpot(dk, group, spots) { call('POST', { k: window.__MS_KEY, action: 'groupSpot', group, spots }).then((j) => ok(j.result)).catch(fail); },
-      sortOther(dk) { call('POST', { k: window.__MS_KEY, action: 'sortOther' }).then((j) => ok(j.result)).catch(fail); },
+      sortOther(dk, scope) { call('POST', { k: window.__MS_KEY, action: 'sortOther', scope }).then((j) => ok(j.result)).catch(fail); },
       editGroup(dk, op, name, newName) { call('POST', { k: window.__MS_KEY, action: 'group', op, name, newName }).then((j) => ok(j.result)).catch(fail); },
       saveItem(dk, key, asked, sold, dateSold) { call('POST', { k: window.__MS_KEY, action: 'save', key, asked, sold, dateSold }).then((j) => ok(j.result)).catch(fail); },
       removeItem(dk, key, reason) { call('POST', { k: window.__MS_KEY, action: 'remove', key, reason }).then((j) => ok(j.result)).catch(fail); },
@@ -421,6 +432,16 @@ function setGroupSpots(gs) {
   if (!spotsOf('Unsorted').length) GROUP_SPOTS.Unsorted = ['A0'];
 }
 
+const INFO = '<button class="info" aria-label="What is this?">i</button>';
+// Any "i": shows / hides the explanations (.desc) in its section or sheet. Doesn't fold the section.
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.info');
+  if (!b) return;
+  e.stopPropagation();
+  const box = b.closest('[data-sec], .sheet');
+  if (box.classList.contains('collapsed')) { box.classList.remove('collapsed'); setClosed(box.dataset.sec, false); box.classList.add('info-open'); drawChart(); }
+  else box.classList.toggle('info-open');
+}, true);
 const CHEV = '<span class="chev" aria-hidden="true"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5l4 4 4-4"/></svg></span>';
 function isClosed(id) { try { return localStorage.getItem('ms-sec-' + id) === '1'; } catch (e) { return false; } }
 function setClosed(id, v) { try { localStorage.setItem('ms-sec-' + id, v ? '1' : '0'); } catch (e) {} }
@@ -470,9 +491,9 @@ function render() {
     </section>
 
     <section ${sec('items')} card" style="margin-bottom:14px">
-      <div class="sec-head"><h2>Items</h2>${CHEV}</div>
+      <div class="sec-head"><h2>Items${INFO}</h2>${CHEV}</div>
       <div class="sec-body">
-      <div class="h2sub">Tap an item to enter what you asked or sold it for</div>
+      <div class="h2sub desc">Tap an item to enter what you asked or sold it for</div>
       <div class="toolbar">
         <div class="chips" id="chips">
           ${[['all', 'All'], ['stock', 'In stock'], ['listed', 'Listed'], ['sold', 'Sold'], ['old', '60+ days']].map(([k, l]) => `<button class="chip ${FILTER === k ? 'on' : ''}" data-f="${k}">${l}<span class="n">${counts[k]}</span></button>`).join('')}
@@ -492,17 +513,17 @@ function render() {
     </section>
 
     <section ${sec('wh')} card" style="margin-bottom:14px">
-      <div class="sec-head"><h2>Warehouse</h2>${CHEV}</div>
+      <div class="sec-head"><h2>Warehouse${INFO}</h2>${CHEV}</div>
       <div class="sec-body">
-        <div class="h2sub">Tap a shelf to choose which groups live on each level. New items of that group go there automatically.</div>
+        <div class="h2sub desc">Tap a shelf to choose which groups live on each level. New items of that group go there automatically.</div>
         <div id="whMap"></div>
       </div>
     </section>
 
     <section ${sec('groups')} card" style="margin-bottom:14px">
-      <div class="sec-head"><h2>Groups</h2>${CHEV}</div>
+      <div class="sec-head"><h2>Groups${INFO}</h2>${CHEV}</div>
       <div class="sec-body">
-        <div class="h2sub">Items sorted by kind. Tap a group to see its items.</div>
+        <div class="h2sub desc">Items sorted by kind. Tap a group to see its items.</div>
         <div class="gtabs">
           <button class="chip gt ${GVIEW === 'have' ? 'on' : ''}" data-v="have">What you have</button>
           <button class="chip gt ${GVIEW === 'fast' ? 'on' : ''}" data-v="fast">Sells fastest</button>
@@ -513,21 +534,21 @@ function render() {
     </section>
 
     <section ${sec('old')} card" style="margin-bottom:14px">
-      <div class="sec-head"><h2>Old stock</h2>${CHEV}</div>
+      <div class="sec-head"><h2>Old stock${INFO}</h2>${CHEV}</div>
       <div class="sec-body">
-        <div class="h2sub">Unsold items by how long you've had them. Discount or bundle the old ones.</div>
+        <div class="h2sub desc">Unsold items by how long you've had them. Discount or bundle the old ones.</div>
         <div id="oldBody"></div>
       </div>
     </section>
 
     <section ${sec('stats')} card">
-      <div class="sec-head"><h2>Spent vs earned</h2>${CHEV}</div>
+      <div class="sec-head"><h2>Spent vs earned${INFO}</h2>${CHEV}</div>
       <div class="sec-body">
         <div class="gtabs">
           <button class="chip st ${STATV === 'spent' ? 'on' : ''}" data-v="spent">Spent</button>
           <button class="chip st ${STATV === 'earned' ? 'on' : ''}" data-v="earned">Earned</button>
         </div>
-        <div class="h2sub" id="statSub"></div>
+        <div class="h2sub desc" id="statSub"></div>
         <div class="chart-wrap" id="chart"></div>
       </div>
     </section>`;
@@ -685,7 +706,7 @@ function drawGroups() {
         <td class="num">${g.med == null ? '<span class="muted">no dates</span>' : Math.round(g.med) + (Math.round(g.med) === 1 ? ' day' : ' days')}</td>
         <td class="num">${Math.round(g.rate * 100)}%<div class="imeta">${g.sold} of ${g.items}</div></td>
         <td class="num hide-sm">${money0(g.earned)}</td></tr>`).join('') +
-      `</tbody></table><div class="gnote">Days to sell = typical time from buying to selling (middle value). Based on ${dated} sold item${dated === 1 ? '' : 's'} with a date sold; groups with no sales aren't listed.</div>`;
+      `</tbody></table><div class="gnote desc">Days to sell = typical time from buying to selling (middle value). Based on ${dated} sold item${dated === 1 ? '' : 's'} with a date sold; groups with no sales aren't listed.</div>`;
   }
   el.innerHTML = html;
   el.querySelectorAll('tr[data-g]').forEach((tr) => tr.onclick = () => goItems(GVIEW === 'have' ? 'all' : 'sold', 'new', tr.dataset.g));
@@ -795,15 +816,18 @@ function wordsRegex_(words) {
     .map((w) => stem(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:es|s)?');
   return parts.length ? new RegExp('\\b(?:' + parts.join('|') + ')\\b') : null;
 }
-// Items in the catch-all group, not placed by hand, that some group's words now match.
-function otherMatches() {
+// Which items a sort would move. scope 'other' = only items in the catch-all group; 'all' = every item.
+// Never items placed by hand. An item whose own group's words match stays put. Same logic as sortOther in Code.gs.
+function sortMoves(scope) {
   const tests = GROUP_LIST.filter((g) => g.name !== FALLBACK).map((g) => ({ name: g.name, re: wordsRegex_(g.words) })).filter((t) => t.re);
   const out = [];
   ROWS.forEach((r) => {
-    if ((PLACES[r.key] || {}).group || r.autoGroup !== FALLBACK) return;
+    if ((PLACES[r.key] || {}).group) return;
+    if (scope === 'other' && r.autoGroup !== FALLBACK) return;
     const s = r.item.toLowerCase();
-    const hit = tests.find((t) => t.re.test(s));
-    if (hit) out.push(hit.name);
+    const hits = tests.filter((t) => t.re.test(s));
+    if (!hits.length || hits.some((t) => t.name === r.autoGroup)) return;
+    out.push({ r, to: hits[0].name });
   });
   return out;
 }
@@ -813,16 +837,17 @@ function closeGroupsEditor() { document.getElementById('veil3').classList.remove
 function drawGroupsEditor() {
   const count = (g) => ROWS.filter((r) => r.group === g).length;
   const body = document.getElementById('gBody');
-  const inOther = ROWS.filter((r) => r.group === FALLBACK && !(PLACES[r.key] || {}).group).length;
-  const hits = otherMatches().length;
-  body.innerHTML = `<div class="sortbox"><button class="btn primary" id="gSort" ${hits ? '' : 'disabled'}>Sort "${esc(FALLBACK)}" items again${hits ? ` · ${hits} will move` : ''}</button>
-      <div class="hint">${inOther} item${inOther === 1 ? ' is' : 's are'} in "${esc(FALLBACK)}". Each one goes to the first group whose words are in its name. Items you placed by hand are never touched.${hits ? '' : ' Nothing matches yet: add words to a group below.'}</div></div>` +
+  const nOther = sortMoves('other').length, nAll = sortMoves('all').length;
+  body.innerHTML = `<div class="sortrow">
+      <button class="chip" data-sort="other" ${nOther ? '' : 'disabled'}>Sort ${esc(FALLBACK)}<span class="n">${nOther}</span></button>
+      <button class="chip" data-sort="all" ${nAll ? '' : 'disabled'}>Sort all<span class="n">${nAll}</span></button></div>
+    <div class="hint desc"><b>Sort ${esc(FALLBACK)}</b> moves items out of "${esc(FALLBACK)}" into the first group whose words are in the item's name. <b>Sort all</b> does the same for every item, so your words can also pull items out of other groups. The number = how many will move. Items you placed by hand are never moved.</div>` +
     GROUP_LIST.map((gr) => { const g = gr.name; return `<div class="grow" data-name="${esc(g)}">
       <input class="gname" value="${esc(g)}" aria-label="Group name" enterkeyhint="done">
       <span class="gcount">${count(g)}</span>
       <button class="gbtn ok" data-ok hidden>Save</button>
       ${g === FALLBACK ? '' : `<button class="gbtn del" data-del aria-label="Delete ${esc(g)}">×</button>
-      <input class="gwords" value="${esc(gr.words || '')}" placeholder="Words to find it by, e.g. tent, tarp" aria-label="Words for ${esc(g)}" enterkeyhint="done">`}
+      <input class="gwords" value="${esc(gr.words || '')}" placeholder="add words…" aria-label="Words for ${esc(g)}" enterkeyhint="done">`}
     </div>`; }).join('') +
     `<div class="grow add"><input id="gNew" placeholder="New group name" enterkeyhint="done"><button class="gbtn ok" id="gAdd">Add</button></div>`;
   body.querySelectorAll('.grow[data-name]').forEach((row) => {
@@ -843,11 +868,11 @@ function drawGroupsEditor() {
       const n = count(name);
       const auto = Object.values(RULE_GROUP).includes(name);
       const msg = `Delete "${name}"?` + (n ? `\n\nIts ${n} item${n === 1 ? '' : 's'} will go ${auto ? 'to "' + FALLBACK + '"' : 'back to their automatic group'}. Its shelf spots are cleared.` : '');
-      if (confirm(msg)) editGroup('delete', name, '');
+      if (confirm(msg) && confirm(`Are you sure? "${name}" will be deleted.`)) editGroup('delete', name, '');
     };
   });
   const add = () => { const v = document.getElementById('gNew').value.trim(); if (v) editGroup('add', '', v); };
-  document.getElementById('gSort').onclick = sortOther;
+  body.querySelectorAll('[data-sort]').forEach((b) => b.onclick = () => sortOther(b.dataset.sort));
   document.getElementById('gAdd').onclick = add;
   document.getElementById('gNew').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } };
 }
@@ -866,9 +891,9 @@ function editGroup(op, name, newName, then) {
     .withFailureHandler((e) => { done(); alert('Not saved: ' + e.message); drawGroupsEditor(); })
     .editGroup(KEY, op, name, newName);
 }
-function sortOther() {
-  const n = otherMatches().length;
-  if (!confirm(`Move ${n} item${n === 1 ? '' : 's'} out of "${FALLBACK}" into the groups whose words match?\n\nItems you placed by hand are not touched. You can still move any item by hand afterwards.`)) return;
+function sortOther(scope) {
+  const n = sortMoves(scope).length;
+  if (!confirm(`Move ${n} item${n === 1 ? '' : 's'}${scope === 'other' ? ' out of "' + FALLBACK + '"' : ''} into the groups whose words match?\n\nItems you placed by hand are not touched.`)) return;
   const body = document.getElementById('gBody');
   body.style.opacity = .5; body.style.pointerEvents = 'none';
   const done = () => { body.style.opacity = 1; body.style.pointerEvents = ''; };
@@ -882,7 +907,7 @@ function sortOther() {
       alert(total ? `Moved ${total} item${total === 1 ? '' : 's'}:\n` + m.map((g) => `${g}: ${res.moved[g]}`).join('\n') + `\n\n${res.left} still in "${FALLBACK}".` : 'Nothing matched.');
     })
     .withFailureHandler((e) => { done(); alert('Not sorted: ' + e.message); })
-    .sortOther(KEY);
+    .sortOther(KEY, scope);
 }
 document.getElementById('gClose').onclick = closeGroupsEditor;
 document.getElementById('veil3').onclick = (e) => { if (e.target.id === 'veil3') closeGroupsEditor(); };
