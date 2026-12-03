@@ -139,6 +139,9 @@
   .lvl select { width: 100%; background: var(--panel-2); border: 1px solid var(--line); color: var(--text); font: 600 14px var(--sans); padding: 9px 10px; border-radius: 10px; outline: none; }
   .sheet.tall { max-height: 88vh; overflow-y: auto; }
   .gtabs .edit-g { margin-left: auto; }
+  .pcheck { display: flex; align-items: center; gap: 10px; margin: 2px 0 14px; font-size: 12.5px; color: var(--muted); }
+  .pcheck .chip { margin-left: auto; padding: 6px 12px; white-space: nowrap; }
+  .pcheck .chip:disabled { opacity: .5; cursor: default; }
   .listing { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 14px; }
   .listing:empty { display: none; }
   .lst-h { display: flex; align-items: center; font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); }
@@ -148,7 +151,10 @@
   .src.guess { color: var(--amber); border: 1px dashed var(--amber); }
   .src.ok { color: var(--green); border: 1px solid var(--green); }
   .lst-price b.guess { color: var(--amber); font-style: italic; }
-  .lst-price .chip { margin-left: auto; padding: 5px 12px; }
+  .lst-price .chip { margin-left: auto; padding: 5px 12px; white-space: nowrap; }
+  .seg { margin-left: auto; display: inline-flex; border: 1px solid var(--line-strong); border-radius: 99px; padding: 2px; text-transform: none; letter-spacing: 0; }
+  .seg button { background: transparent; border: 0; color: var(--muted); font: 600 12px var(--sans); padding: 4px 11px; border-radius: 99px; cursor: pointer; }
+  .seg button.on { background: var(--gold); color: var(--ink); }
   .lst-title { font-weight: 700; font-size: 14.5px; margin-bottom: 4px; }
   .lst-desc { font-size: 13.5px; color: var(--muted); white-space: pre-line; line-height: 1.5; }
   .lst-btns { display: flex; gap: 8px; margin-top: 10px; }
@@ -284,7 +290,7 @@
 
 <script>
 (function () {
-  const BUILD = '20261202232829';
+  const BUILD = '20261203110140';
   async function check() {
     try {
       const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
@@ -318,10 +324,11 @@
     const api = {
       withSuccessHandler(f) { ok = f; return api; },
       withFailureHandler(f) { fail = f; return api; },
-      getDashboardData() { call('GET').then((j) => ok({ rows: j.rows, places: j.places, groupSpots: j.groupSpots, groups: j.groups, updated: j.updated })).catch(fail); },
+      getDashboardData() { call('GET').then((j) => ok({ rows: j.rows, places: j.places, groupSpots: j.groupSpots, groups: j.groups, priceCheck: j.priceCheck, updated: j.updated })).catch(fail); },
       savePlace(dk, key, item, group, spot) { call('POST', { k: window.__MS_KEY, action: 'place', key, item, group, spot }).then((j) => ok(j.result)).catch(fail); },
       saveGroupSpot(dk, group, spots) { call('POST', { k: window.__MS_KEY, action: 'groupSpot', group, spots }).then((j) => ok(j.result)).catch(fail); },
       getListing(dk, key) { fetch(API + '?api=listing&k=' + encodeURIComponent(window.__MS_KEY) + '&key=' + encodeURIComponent(key)).then((r) => r.json()).then((j) => { if (!j.ok) throw new Error(j.error || 'Something went wrong'); ok(j.listing); }).catch(fail); },
+      requestPriceCheck(dk) { call('POST', { k: window.__MS_KEY, action: 'requestPriceCheck' }).then((j) => ok(j.result)).catch(fail); },
       sortOther(dk, scope) { call('POST', { k: window.__MS_KEY, action: 'sortOther', scope }).then((j) => ok(j.result)).catch(fail); },
       editGroup(dk, op, name, newName) { call('POST', { k: window.__MS_KEY, action: 'group', op, name, newName }).then((j) => ok(j.result)).catch(fail); },
       saveItem(dk, key, asked, sold, dateSold) { call('POST', { k: window.__MS_KEY, action: 'save', key, asked, sold, dateSold }).then((j) => ok(j.result)).catch(fail); },
@@ -353,6 +360,7 @@ let GVIEW = 'have';
 let STATV = 'spent'; // Spent vs earned tab
 let AGEB = 60;   // old stock: which age bucket is shown
 let PLACES = {};
+let PRICE_CHECK = {};
 let GROUP_SPOTS = {};
 
 // Item groups ("kinds"). Ordered: first matching rule wins. Edit words here to fix sorting.
@@ -426,6 +434,40 @@ function place(r) {
   r.spots = r.ownSpot ? [r.ownSpot] : spotsOf(r.group);
   r.spot = r.spots.join(', ');
   r.age = ageDays(r.date);
+  // Words the search looks in: name, lot, invoice, group, spots.
+  r.hay = searchWords([r.item, r.lot, r.invoice, r.group, r.spots.join(' ')].join(' '));
+}
+
+// ---- Search: every typed word can be anywhere, in any order; start of a word is enough
+// ("rech batt wall"); plural/singular and one typo are forgiven. If nothing has all the words,
+// the closest matches (most words) are shown instead.
+const stemW = (w) => (w.length > 4 && /(ss)$/.test(w) ? w : w.length > 4 && /(ches|shes|xes|zes)$/.test(w) ? w.slice(0, -2) : w.length > 3 && /s$/.test(w) ? w.slice(0, -1) : w);
+function searchWords(s) {
+  return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean).map(stemW);
+}
+function oneTypo(a, b) { // true if a and b differ by at most one letter (change, add or drop)
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0, j = 0, diff = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { i++; j++; continue; }
+    if (++diff > 1) return false;
+    if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; }
+  }
+  return diff + (a.length - i) + (b.length - j) <= 1;
+}
+function wordHit(tok, hay) {
+  return hay.some((w) => w.startsWith(tok) || (tok.length >= 3 && /\d/.test(tok) && w.includes(tok)) ||
+    (tok.length >= 5 && w.length >= 4 && oneTypo(tok, w.slice(0, Math.max(tok.length, Math.min(w.length, tok.length + 1))))));
+}
+function searchRows(rows, q) {
+  const toks = searchWords(q);
+  if (!toks.length) return { list: rows, close: false };
+  const scored = rows.map((r) => ({ r, n: toks.filter((t) => wordHit(t, r.hay)).length }));
+  const all = scored.filter((x) => x.n === toks.length).map((x) => x.r);
+  if (all.length || toks.length === 1) return { list: all, close: false };
+  const need = Math.max(1, Math.ceil(toks.length / 2));
+  const close = scored.filter((x) => x.n >= need).sort((a, b) => b.n - a.n);
+  return { list: close.map((x) => x.r), close: true };
 }
 
 function statusOf(r) {
@@ -434,12 +476,39 @@ function statusOf(r) {
   return 'stock';
 }
 
+// Opening is instant: the last data saved on the phone is shown right away, then the fresh
+// data (Google needs a few seconds) replaces it quietly.
+function applyData(data, cached) {
+  ROWS = data.rows; PLACES = data.places || {}; PRICE_CHECK = data.priceCheck || {};
+  setGroups(data.groups && data.groups.length ? data.groups : DEFAULT_GROUPS); setGroupSpots(data.groupSpots);
+  ROWS.forEach((r) => { if (r.dateSold && r.dateSold < '2020') r.dateSold = null; place(r); });
+  const typing = document.activeElement && document.activeElement.id === 'q';
+  const y = window.scrollY;
+  render();
+  window.scrollTo(0, y);
+  if (typing) { const q = document.getElementById('q'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+  document.getElementById('sub').textContent = 'Auction resale ledger · ' + data.rows.length + ' items · ' + (cached ? 'refreshing…' : 'updated ' + data.updated);
+}
+const anySheetOpen = () => !!document.querySelector('.veil.open');
 function load() {
+  let shown = false;
+  if (!ROWS.length) { try { const c = JSON.parse(localStorage.getItem('ms-data') || 'null'); if (c && c.rows) { applyData(c, true); shown = true; } } catch (e) {} } else shown = true;
   google.script.run
-    .withSuccessHandler((data) => { ROWS = data.rows; PLACES = data.places || {}; setGroups(data.groups && data.groups.length ? data.groups : DEFAULT_GROUPS); setGroupSpots(data.groupSpots); ROWS.forEach((r) => { if (r.dateSold && r.dateSold < '2020') r.dateSold = null; place(r); }); render(); document.getElementById('sub').textContent = 'Auction resale ledger · ' + data.rows.length + ' items · updated ' + data.updated; })
-    .withFailureHandler((e) => { document.getElementById('app').innerHTML = '<div class="loading err">Could not load: ' + esc(e.message) + '</div>'; })
+    .withSuccessHandler((data) => {
+      try { localStorage.setItem('ms-data', JSON.stringify(data)); } catch (e) {}
+      // Don't redraw under an open item / shelf / groups sheet: wait until it's closed.
+      const go = () => { if (anySheetOpen()) return setTimeout(go, 1000); applyData(data, false); };
+      go();
+    })
+    .withFailureHandler((e) => {
+      if (shown) { document.getElementById('sub').textContent = 'Auction resale ledger · offline copy · could not refresh'; return; }
+      document.getElementById('app').innerHTML = '<div class="loading err">Could not load: ' + esc(e.message) + '</div>';
+    })
     .getDashboardData(KEY);
 }
+// Back in the app after a while: refresh quietly.
+let lastLoad = Date.now();
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastLoad > 5 * 60 * 1000) { lastLoad = Date.now(); load(); } });
 
 // Older API versions sent one spot per group as text; now it's a list.
 function setGroupSpots(gs) {
@@ -509,12 +578,13 @@ function render() {
     <section ${sec('items')} card" style="margin-bottom:14px">
       <div class="sec-head"><h2>Items${INFO}</h2>${CHEV}</div>
       <div class="sec-body">
-      <div class="h2sub desc">Tap an item to enter what you asked or sold it for</div>
+      <div class="h2sub desc">Tap an item to enter what you asked or sold it for. <b>Check new prices</b> asks the Mac to look up real prices on the Mega Savers site now (it also runs every day at 4 PM). The Mac must be on; you get the "New items" email when it's done.</div>
+      <div class="pcheck"><span id="pcStatus">${priceCheckText()}</span><button class="chip" id="pcBtn" ${PRICE_CHECK.requested ? 'disabled' : ''}>${PRICE_CHECK.requested ? 'Requested' : 'Check new prices'}</button></div>
       <div class="toolbar">
         <div class="chips" id="chips">
           ${[['all', 'All'], ['stock', 'In stock'], ['listed', 'Listed'], ['sold', 'Sold'], ['old', '60+ days']].map(([k, l]) => `<button class="chip ${FILTER === k ? 'on' : ''}" data-f="${k}">${l}<span class="n">${counts[k]}</span></button>`).join('')}
         </div>
-        <input class="search" id="q" placeholder="Search item, lot, invoice or spot" value="${esc(QUERY)}">
+        <input class="search" id="q" placeholder="Search: any words, any order" value="${esc(QUERY)}">
         <select class="sort" id="grp" aria-label="Group">
           <option value="all">All groups</option>
           ${GROUPS.map((g) => `<option value="${esc(g)}" ${GROUP === g ? 'selected' : ''}>${esc(g)}</option>`).join('')}
@@ -600,6 +670,7 @@ function render() {
   });
   drawGroups(); // groups table
   document.getElementById('editGroups').onclick = openGroupsEditor;
+  document.getElementById('pcBtn').onclick = requestPriceCheck;
   drawOld();
   drawMap();
   const q = document.getElementById('q');
@@ -644,10 +715,10 @@ function goItems(filter, sort, group) {
 }
 
 function drawTable() {
-  const q = QUERY.trim().toLowerCase();
-  const list = ROWS.filter((r) => matchFilter(r) && (GROUP === 'all' || r.group === GROUP) &&
-    (!q || r.item.toLowerCase().includes(q) || String(r.lot).includes(q) || r.invoice.toLowerCase().includes(q) || (q.length >= 2 && /^[a-e]\d/.test(q) && r.spots.some((sp) => sp.toLowerCase().startsWith(q)))));
-  sortList(list);
+  const base = ROWS.filter((r) => matchFilter(r) && (GROUP === 'all' || r.group === GROUP));
+  const found = searchRows(base, QUERY);
+  const list = found.list;
+  if (!found.close) sortList(list); // close matches stay best-first
   const rows = list.slice(0, SHOWN).map((r) => {
     const st = statusOf(r);
     const p = r.sold != null ? r.sold - r.total : null;
@@ -661,6 +732,7 @@ function drawTable() {
     </tr>`;
   }).join('');
   document.getElementById('tbl').innerHTML = list.length ? `
+    ${found.close ? '<div class="muted" style="font-size:12.5px;margin:4px 0 6px">No item has all these words. Closest matches:</div>' : ''}
     <table><thead><tr><th class="hide-sm">Bought</th><th>Item</th><th class="num">Cost</th><th class="num hide-sm">Asked</th><th class="num">Sold</th><th class="num hide-sm">Profit</th></tr></thead>
     <tbody>${rows}</tbody></table>
     <div class="more-row">${list.length > SHOWN ? `<button class="chip more" id="more">Show more (${list.length - SHOWN} left)</button>` : ''}${SHOWN > 3 && list.length > 3 ? '<button class="chip more" id="less">Show less</button>' : ''}</div>`
@@ -1031,6 +1103,19 @@ function openEdit(key) {
   document.getElementById('veil').classList.add('open');
 }
 
+function priceCheckText() {
+  if (PRICE_CHECK.requested) return 'Price check requested · starts within 5 min';
+  return PRICE_CHECK.lastRun ? 'Prices checked ' + PRICE_CHECK.lastRun : 'Prices not checked yet';
+}
+function requestPriceCheck() {
+  const b = document.getElementById('pcBtn');
+  b.disabled = true; b.textContent = 'Sending…';
+  google.script.run
+    .withSuccessHandler((st) => { PRICE_CHECK = st || { requested: true }; b.textContent = 'Requested'; document.getElementById('pcStatus').textContent = priceCheckText(); })
+    .withFailureHandler((e) => { b.disabled = false; b.textContent = 'Check new prices'; alert('Not sent: ' + e.message); })
+    .requestPriceCheck(KEY);
+}
+
 // Facebook Marketplace listing written by Gemini (Listings tab). Loaded when an item is opened.
 const LISTINGS = {};
 function showListing(r) {
@@ -1039,17 +1124,26 @@ function showListing(r) {
   const draw = (l) => {
     if (EDIT !== r) return;
     if (!l) { box.innerHTML = ''; return; }
-    box.innerHTML = `<div class="lst-h">Listing<button class="info" aria-label="What is this?">i</button></div>
-      <div class="hint desc">Text written by Google's free AI from the item name. <b>≈ Google guess</b> = price guessed from the name only, not checked anywhere. <b>✓ Checked</b> = a real price found by research. Check before posting.</div>
-      ${l.price != null ? `<div class="lst-price">${l.source === 'checked' ? '<span class="src ok">✓ Checked</span>' : '<span class="src guess">≈ Google guess</span>'}<b class="${l.source === 'checked' ? '' : 'guess'}">${money0(l.price)}</b><span class="muted">${l.retail ? 'new ~' + money0(l.retail) : ''}${l.price < r.total ? ' · <span class="neg">below cost</span>' : ''}</span><button class="chip" id="lUse">${l.source === 'checked' ? 'Use as asked' : 'Use guess'}</button></div>` : ''}
-      <div class="lst-title">${esc(l.title)}</div>
-      <div class="lst-desc">${esc(l.description)}</div>
+    // Two description versions: AI (Gemini) and the Mega Savers page text. One tap switches.
+    const ai = l.title ? { title: l.title, description: l.description } : null;
+    const site = l.site || null;
+    let mode = localStorage.getItem('ms-desc') || 'ai';
+    if (mode === 'site' && !site) mode = 'ai';
+    if (mode === 'ai' && !ai) mode = 'site';
+    const v = mode === 'site' ? site : ai;
+    box.innerHTML = `<div class="lst-h">Listing<button class="info" aria-label="What is this?">i</button>
+        ${ai && site ? `<span class="seg"><button class="${mode === 'ai' ? 'on' : ''}" data-mode="ai">AI</button><button class="${mode === 'site' ? 'on' : ''}" data-mode="site">Mega Savers</button></span>` : ''}</div>
+      <div class="hint desc"><b>AI</b> = text written by Google's free AI. <b>Mega Savers</b> = the text from the auction page of your lot (retail price removed, your pickup line added). <b>≈ Google guess</b> = price guessed from the name only. <b>✓ Checked</b> = based on the real retail price from Mega Savers. Check before posting.</div>
+      ${l.price != null ? `<div class="lst-price">${l.source === 'checked' ? '<span class="src ok">✓ Checked</span>' : '<span class="src guess">≈ Google guess</span>'}<b class="${l.source === 'checked' ? '' : 'guess'}">${money0(l.price)}</b><span class="muted">${l.retail ? (l.source === 'checked' ? 'retail ' + money0(l.retail) : 'new ~' + money0(l.retail)) : ''}${l.price < r.total ? ' · <span class="neg">below cost</span>' : ''}</span><button class="chip" id="lUse">${l.source === 'checked' ? 'Use as asked' : 'Use guess'}</button></div>` : ''}
+      <div class="lst-title">${esc(v.title)}</div>
+      <div class="lst-desc">${esc(v.description)}</div>
       <div class="lst-btns"><button class="chip" data-copy="title">Copy title</button><button class="chip" data-copy="description">Copy description</button></div>`;
     const use = document.getElementById('lUse');
     if (use) use.onclick = () => { document.getElementById('eAsked').value = l.price; };
+    box.querySelectorAll('[data-mode]').forEach((b) => b.onclick = () => { localStorage.setItem('ms-desc', b.dataset.mode); draw(l); });
     box.querySelectorAll('[data-copy]').forEach((b) => b.onclick = () => {
       const t = b.textContent;
-      navigator.clipboard.writeText(l[b.dataset.copy]).then(() => { b.textContent = 'Copied'; setTimeout(() => { b.textContent = t; }, 1200); }, () => alert('Could not copy'));
+      navigator.clipboard.writeText(v[b.dataset.copy]).then(() => { b.textContent = 'Copied'; setTimeout(() => { b.textContent = t; }, 1200); }, () => alert('Could not copy'));
     });
   };
   if (r.key in LISTINGS) return draw(LISTINGS[r.key]);
