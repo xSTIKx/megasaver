@@ -144,6 +144,10 @@
   .lst-h { display: flex; align-items: center; font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); }
   .lst-price { display: flex; align-items: baseline; gap: 8px; margin: 10px 0 6px; font-size: 15px; }
   .lst-price b { color: var(--gold-soft); font-size: 18px; }
+  .src { font-size: 11.5px; font-weight: 700; letter-spacing: .3px; border-radius: 6px; padding: 2px 6px; white-space: nowrap; }
+  .src.guess { color: var(--amber); border: 1px dashed var(--amber); }
+  .src.ok { color: var(--green); border: 1px solid var(--green); }
+  .lst-price b.guess { color: var(--amber); font-style: italic; }
   .lst-price .chip { margin-left: auto; padding: 5px 12px; }
   .lst-title { font-weight: 700; font-size: 14.5px; margin-bottom: 4px; }
   .lst-desc { font-size: 13.5px; color: var(--muted); white-space: pre-line; line-height: 1.5; }
@@ -280,7 +284,7 @@
 
 <script>
 (function () {
-  const BUILD = '20261202205753';
+  const BUILD = '20261202232829';
   async function check() {
     try {
       const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
@@ -1036,8 +1040,8 @@ function showListing(r) {
     if (EDIT !== r) return;
     if (!l) { box.innerHTML = ''; return; }
     box.innerHTML = `<div class="lst-h">Listing<button class="info" aria-label="What is this?">i</button></div>
-      <div class="hint desc">Written by Google's free AI from the item name only. Price = a guess at what sells in about 2 weeks; "new" = its guess at the retail price. Check before posting.</div>
-      ${l.price != null ? `<div class="lst-price"><b>${money0(l.price)}</b><span class="muted">${l.retail ? 'new ~' + money0(l.retail) : ''}${l.price < r.total ? ' · <span class="neg">below cost</span>' : ''}</span><button class="chip" id="lUse">Use as asked</button></div>` : ''}
+      <div class="hint desc">Text written by Google's free AI from the item name. <b>≈ Google guess</b> = price guessed from the name only, not checked anywhere. <b>✓ Checked</b> = a real price found by research. Check before posting.</div>
+      ${l.price != null ? `<div class="lst-price">${l.source === 'checked' ? '<span class="src ok">✓ Checked</span>' : '<span class="src guess">≈ Google guess</span>'}<b class="${l.source === 'checked' ? '' : 'guess'}">${money0(l.price)}</b><span class="muted">${l.retail ? 'new ~' + money0(l.retail) : ''}${l.price < r.total ? ' · <span class="neg">below cost</span>' : ''}</span><button class="chip" id="lUse">${l.source === 'checked' ? 'Use as asked' : 'Use guess'}</button></div>` : ''}
       <div class="lst-title">${esc(l.title)}</div>
       <div class="lst-desc">${esc(l.description)}</div>
       <div class="lst-btns"><button class="chip" data-copy="title">Copy title</button><button class="chip" data-copy="description">Copy description</button></div>`;
