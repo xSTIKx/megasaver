@@ -139,6 +139,16 @@
   .lvl select { width: 100%; background: var(--panel-2); border: 1px solid var(--line); color: var(--text); font: 600 14px var(--sans); padding: 9px 10px; border-radius: 10px; outline: none; }
   .sheet.tall { max-height: 88vh; overflow-y: auto; }
   .gtabs .edit-g { margin-left: auto; }
+  .listing { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 14px; }
+  .listing:empty { display: none; }
+  .lst-h { display: flex; align-items: center; font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); }
+  .lst-price { display: flex; align-items: baseline; gap: 8px; margin: 10px 0 6px; font-size: 15px; }
+  .lst-price b { color: var(--gold-soft); font-size: 18px; }
+  .lst-price .chip { margin-left: auto; padding: 5px 12px; }
+  .lst-title { font-weight: 700; font-size: 14.5px; margin-bottom: 4px; }
+  .lst-desc { font-size: 13.5px; color: var(--muted); white-space: pre-line; line-height: 1.5; }
+  .lst-btns { display: flex; gap: 8px; margin-top: 10px; }
+  .lst-btns .chip { flex: 1; }
   .grow { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; padding: 6px 0; border-bottom: 1px solid var(--line); }
   .grow input.gname, .grow input.gwords { background: transparent; border: 1px solid transparent; padding: 4px 8px; border-radius: 8px; }
   .grow input.gname { font-weight: 600; }
@@ -230,7 +240,7 @@
 
 <button class="totop" id="totop" aria-label="Back to top">↑ Top</button>
 <div class="veil" id="veil">
-  <div class="sheet" role="dialog" aria-modal="true">
+  <div class="sheet tall" role="dialog" aria-modal="true">
     <h3 id="eTitle"></h3>
     <div class="meta" id="eMeta"></div>
     <div class="fields">
@@ -241,6 +251,7 @@
       <div><label for="eSpot">Spot</label><select id="eSpot"></select></div>
     </div>
     <div class="preview" id="ePreview"></div>
+    <div class="listing" id="eList"></div>
     <div class="btns">
       <button class="btn" id="eCancel">Cancel</button>
       <button class="btn primary" id="eSave">Save</button>
@@ -269,7 +280,7 @@
 
 <script>
 (function () {
-  const BUILD = '20261202111859';
+  const BUILD = '20261202205753';
   async function check() {
     try {
       const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
@@ -306,6 +317,7 @@
       getDashboardData() { call('GET').then((j) => ok({ rows: j.rows, places: j.places, groupSpots: j.groupSpots, groups: j.groups, updated: j.updated })).catch(fail); },
       savePlace(dk, key, item, group, spot) { call('POST', { k: window.__MS_KEY, action: 'place', key, item, group, spot }).then((j) => ok(j.result)).catch(fail); },
       saveGroupSpot(dk, group, spots) { call('POST', { k: window.__MS_KEY, action: 'groupSpot', group, spots }).then((j) => ok(j.result)).catch(fail); },
+      getListing(dk, key) { fetch(API + '?api=listing&k=' + encodeURIComponent(window.__MS_KEY) + '&key=' + encodeURIComponent(key)).then((r) => r.json()).then((j) => { if (!j.ok) throw new Error(j.error || 'Something went wrong'); ok(j.listing); }).catch(fail); },
       sortOther(dk, scope) { call('POST', { k: window.__MS_KEY, action: 'sortOther', scope }).then((j) => ok(j.result)).catch(fail); },
       editGroup(dk, op, name, newName) { call('POST', { k: window.__MS_KEY, action: 'group', op, name, newName }).then((j) => ok(j.result)).catch(fail); },
       saveItem(dk, key, asked, sold, dateSold) { call('POST', { k: window.__MS_KEY, action: 'save', key, asked, sold, dateSold }).then((j) => ok(j.result)).catch(fail); },
@@ -1011,7 +1023,34 @@ function openEdit(key) {
     GROUPS.map((g) => `<option value="${esc(g)}" ${pg.group === g ? 'selected' : ''}>${esc(g)}</option>`).join('');
   fillSpots(pg.spot || '');
   updatePreview();
+  showListing(r);
   document.getElementById('veil').classList.add('open');
+}
+
+// Facebook Marketplace listing written by Gemini (Listings tab). Loaded when an item is opened.
+const LISTINGS = {};
+function showListing(r) {
+  const box = document.getElementById('eList');
+  box.closest('.sheet').classList.remove('info-open');
+  const draw = (l) => {
+    if (EDIT !== r) return;
+    if (!l) { box.innerHTML = ''; return; }
+    box.innerHTML = `<div class="lst-h">Listing<button class="info" aria-label="What is this?">i</button></div>
+      <div class="hint desc">Written by Google's free AI from the item name only. Price = a guess at what sells in about 2 weeks; "new" = its guess at the retail price. Check before posting.</div>
+      ${l.price != null ? `<div class="lst-price"><b>${money0(l.price)}</b><span class="muted">${l.retail ? 'new ~' + money0(l.retail) : ''}${l.price < r.total ? ' · <span class="neg">below cost</span>' : ''}</span><button class="chip" id="lUse">Use as asked</button></div>` : ''}
+      <div class="lst-title">${esc(l.title)}</div>
+      <div class="lst-desc">${esc(l.description)}</div>
+      <div class="lst-btns"><button class="chip" data-copy="title">Copy title</button><button class="chip" data-copy="description">Copy description</button></div>`;
+    const use = document.getElementById('lUse');
+    if (use) use.onclick = () => { document.getElementById('eAsked').value = l.price; };
+    box.querySelectorAll('[data-copy]').forEach((b) => b.onclick = () => {
+      const t = b.textContent;
+      navigator.clipboard.writeText(l[b.dataset.copy]).then(() => { b.textContent = 'Copied'; setTimeout(() => { b.textContent = t; }, 1200); }, () => alert('Could not copy'));
+    });
+  };
+  if (r.key in LISTINGS) return draw(LISTINGS[r.key]);
+  box.innerHTML = '';
+  google.script.run.withSuccessHandler((l) => { LISTINGS[r.key] = l; draw(l); }).withFailureHandler(() => {}).getListing(KEY, r.key);
 }
 
 function fillSpots(selected) {
