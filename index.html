@@ -385,7 +385,7 @@
 
 <script>
 (function () {
-  const BUILD = '20261203141909';
+  const BUILD = '20261203143917';
   async function check() {
     try {
       const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
@@ -407,10 +407,21 @@
   if (!k) { try { k = localStorage.getItem('ms-key'); } catch (e) {} }
   window.__MS_KEY = k || '';
   async function call(method, body) {
-    const res = method === 'GET'
-      ? await fetch(API + '?api=data&k=' + encodeURIComponent(window.__MS_KEY))
-      : await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
-    const j = await res.json();
+    // Never wait forever: after 45 s give up with a clear message (the button comes back).
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 45000);
+    let res;
+    try {
+      res = method === 'GET'
+        ? await fetch(API + '?api=data&k=' + encodeURIComponent(window.__MS_KEY), { signal: ctl.signal })
+        : await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: ctl.signal });
+    } catch (e) {
+      throw new Error(e.name === 'AbortError' ? 'No answer from Google in 45 seconds. Nothing was saved; try again.' : 'No connection. Nothing was saved; try again.');
+    } finally {
+      clearTimeout(t);
+    }
+    let j;
+    try { j = await res.json(); } catch (e) { throw new Error('Google sent an unexpected answer (' + res.status + '). Try again in a minute.'); }
     if (!j.ok) throw new Error(j.error || 'Something went wrong');
     return j;
   }
@@ -1736,6 +1747,7 @@ function dataProblems() {
   const short = (r) => r.item.length > 46 ? r.item.slice(0, 46) + '…' : r.item;
   ROWS.forEach((r) => {
     if (r.badSold) out.push({ id: 'd:' + r.key, title: 'Wrong date sold', detail: `${short(r)} · ${fmtDate(r.badSold)}`, fix: 'item', key: r.key, field: 'dateSold' });
+    else if (r.dateSold && r.sold == null) out.push({ id: 'p:' + r.key, title: 'Date sold but no price sold', detail: `${short(r)} · ${fmtDate(r.dateSold)}. Not sold? Clear the date. Sold? Type the price (your asking price if you don't remember).`, fix: 'item', key: r.key, field: 'sold' });
     else if (r.dateSold && r.date && r.dateSold < r.date) out.push({ id: 'b:' + r.key, title: 'Sold before it was bought', detail: `${short(r)} · bought ${fmtDate(r.date)}, sold ${fmtDate(r.dateSold)}`, fix: 'item', key: r.key, field: 'dateSold' });
     else if (r.dateSold && r.dateSold > today) out.push({ id: 'f:' + r.key, title: 'Date sold is in the future', detail: `${short(r)} · ${fmtDate(r.dateSold)}`, fix: 'item', key: r.key, field: 'dateSold' });
     if ((r.sold != null && r.sold < 0) || (r.asked != null && r.asked < 0)) out.push({ id: 'n:' + r.key, title: 'Negative price', detail: short(r), fix: 'item', key: r.key, field: r.sold < 0 ? 'sold' : 'asked' });
