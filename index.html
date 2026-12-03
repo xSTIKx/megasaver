@@ -152,6 +152,12 @@
   .lst-desc { font-size: 13.5px; color: var(--muted); white-space: pre-line; line-height: 1.5; }
   .lst-btns { display: flex; gap: 8px; margin-top: 10px; }
   .lst-btns .chip { flex: 1; }
+  .lst-ph { display: flex; gap: 6px; overflow-x: auto; margin: 10px 0 2px; -webkit-overflow-scrolling: touch; }
+  .lst-ph img { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; flex: none; background: #222; }
+  .lst-sub { font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); margin: 12px 0 6px; }
+  .lst-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .lst-tags .chip { padding: 4px 10px; font-size: 12.5px; }
+  .lst-tags .chip.done { opacity: .45; }
   .grow { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; padding: 6px 0; border-bottom: 1px solid var(--line); }
   .grow input.gname, .grow input.gwords { background: transparent; border: 1px solid transparent; padding: 4px 8px; border-radius: 8px; }
   .grow input.gname { font-weight: 600; }
@@ -387,7 +393,7 @@
 
 <script>
 (function () {
-  const BUILD = '20261203150629';
+  const BUILD = '20261203152651';
   async function check() {
     try {
       const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
@@ -443,6 +449,7 @@
       saveMany(dk, items) { call('POST', { k: window.__MS_KEY, action: 'saveMany', items }).then((j) => ok(j.result)).catch(fail); },
       savePlaces(dk, list) { call('POST', { k: window.__MS_KEY, action: 'places', list }).then((j) => ok(j.result)).catch(fail); },
       fixProblem(dk, id) { call('POST', { k: window.__MS_KEY, action: 'fixProblem', id }).then((j) => ok(j.result)).catch(fail); },
+      getPhotos(dk, key) { call('POST', { k: window.__MS_KEY, action: 'getPhotos', key }).then((j) => ok(j.result)).catch(fail); },
       bidAdvice(dk, req) { call('POST', { k: window.__MS_KEY, action: 'bidAdvice', req }).then((j) => ok(j.result)).catch(fail); },
       removeItem(dk, key, reason) { call('POST', { k: window.__MS_KEY, action: 'remove', key, reason }).then((j) => ok(j.result)).catch(fail); },
     };
@@ -1374,11 +1381,14 @@ function showListing(r) {
     const v = mode === 'site' ? site : ai;
     box.innerHTML = `<div class="lst-h">Listing<button class="info" aria-label="What is this?">i</button>
         ${ai && site ? `<span class="seg"><button class="${mode === 'ai' ? 'on' : ''}" data-mode="ai">AI</button><button class="${mode === 'site' ? 'on' : ''}" data-mode="site">Mega Savers</button></span>` : ''}</div>
-      <div class="hint desc"><b>AI</b> = written by Google's free AI in your style, from the Mega Savers text when it was found (older ones are being redone a few at a time). <b>Mega Savers</b> = the auction page text of your lot as it is (retail price removed, your pickup line added). <b>≈ Google guess</b> = price guessed from the name only. <b>✓ Checked</b> = based on the real retail price from Mega Savers. Check before posting.</div>
+      <div class="hint desc"><b>AI</b> = written by Google's free AI in your style, from the Mega Savers text when it was found (older ones are being redone a few at a time). <b>Mega Savers</b> = the auction page text of your lot as it is (retail price removed, your pickup line added). <b>≈ Google guess</b> = price guessed from the name only. <b>✓ Checked</b> = based on the real retail price from Mega Savers. Check before posting. <b>Get photos</b> → <b>Save photos</b> → Save Images puts the Mega Savers photos in your camera roll. <b>Tags</b>: tap one, paste it in Facebook's tags box, repeat (a copied tag turns dim).</div>
       ${l.price != null ? `<div class="lst-price">${l.source === 'checked' ? '<span class="src ok">✓ Checked</span>' : '<span class="src guess">≈ Google guess</span>'}<b class="${l.source === 'checked' ? '' : 'guess'}">${money0(l.price)}</b><span class="muted">${l.retail ? (l.source === 'checked' ? 'retail ' + money0(l.retail) : 'new ~' + money0(l.retail)) : ''}${l.price < r.total ? ' · <span class="neg">below cost</span>' : ''}</span><button class="chip" id="lUse">${l.source === 'checked' ? 'Use as asked' : 'Use guess'}</button></div>` : ''}
       <div class="lst-title">${esc(v.title)}</div>
       <div class="lst-desc">${esc(v.description)}</div>
-      <div class="lst-btns"><button class="chip" data-copy="title">Copy title</button><button class="chip" data-copy="description">Copy description</button></div>`;
+      <div class="lst-btns"><button class="chip" data-copy="title">Copy title</button><button class="chip" data-copy="description">Copy description</button></div>
+      ${l.photos && l.photos.length ? `<div class="lst-ph">${l.photos.map((u) => `<img loading="lazy" alt="" src="${esc(u.replace(/width=\d+&height=\d+/, 'width=240&height=240'))}">`).join('')}</div>
+        <div class="lst-btns"><button class="chip" id="lPhotos">Get ${l.photos.length} photo${l.photos.length > 1 ? 's' : ''}</button><button class="chip" id="lPrice">Copy price</button></div>` : `<div class="lst-btns"><button class="chip" id="lPrice">Copy price</button></div>`}
+      ${l.tags && l.tags.length ? `<div class="lst-sub">Tags · tap each to copy</div><div class="lst-tags">${l.tags.map((t, i) => `<button class="chip" data-tag="${i}">${esc(t)}</button>`).join('')}</div>` : ''}`;
     const use = document.getElementById('lUse');
     if (use) use.onclick = () => { document.getElementById('eAsked').value = l.price; };
     box.querySelectorAll('[data-mode]').forEach((b) => b.onclick = () => { localStorage.setItem('ms-desc', b.dataset.mode); draw(l); });
@@ -1386,6 +1396,34 @@ function showListing(r) {
       const t = b.textContent;
       navigator.clipboard.writeText(v[b.dataset.copy]).then(() => { b.textContent = 'Copied'; setTimeout(() => { b.textContent = t; }, 1200); }, () => alert('Could not copy'));
     });
+    // Facebook post kit: price, photos (saved to the phone in one share), tags one at a time.
+    const pb = document.getElementById('lPrice');
+    if (pb) pb.onclick = () => {
+      const val = String(document.getElementById('eAsked').value || l.price || '').replace(/[^\d.]/g, '');
+      if (!val) return alert('No price yet');
+      navigator.clipboard.writeText(String(Math.round(Number(val)))).then(() => { pb.textContent = 'Copied'; setTimeout(() => { pb.textContent = 'Copy price'; }, 1200); }, () => alert('Could not copy'));
+    };
+    box.querySelectorAll('[data-tag]').forEach((b) => b.onclick = () => {
+      navigator.clipboard.writeText(l.tags[b.dataset.tag]).then(() => b.classList.add('done'), () => alert('Could not copy'));
+    });
+    const ph = document.getElementById('lPhotos');
+    if (ph) ph.onclick = () => {
+      if (ph.files) {
+        // Second tap: the share sheet must open straight from a tap, so the photos were loaded on the first one.
+        if (navigator.canShare && navigator.canShare({ files: ph.files })) navigator.share({ files: ph.files }).catch(() => {});
+        else alert('This phone can\'t save them from here. Press and hold each photo above → Save to Photos.');
+        return;
+      }
+      ph.disabled = true; ph.textContent = 'Loading…';
+      google.script.run.withSuccessHandler((list) => {
+        ph.files = list.map((f) => {
+          const bin = atob(f.data), a = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+          return new File([a], f.name, { type: f.type });
+        });
+        ph.disabled = false; ph.textContent = 'Save ' + ph.files.length + ' photo' + (ph.files.length > 1 ? 's' : '');
+      }).withFailureHandler((e) => { ph.disabled = false; ph.textContent = 'Get photos'; alert(e.message); }).getPhotos(KEY, r.key);
+    };
   };
   if (r.key in LISTINGS) return draw(LISTINGS[r.key]);
   box.innerHTML = '';
