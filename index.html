@@ -74,6 +74,11 @@
   .chip .n { opacity: .7; font-weight: 500; margin-left: 4px; }
   input.search { flex: 1; min-width: 180px; background: var(--panel-2); border: 1px solid var(--line); color: var(--text); font: 500 14px var(--sans); padding: 9px 13px; border-radius: 10px; outline: none; }
   input.search:focus { border-color: var(--line-strong); }
+  .sbox { position: relative; flex: 1; min-width: 180px; display: flex; }
+  .sbox input.search { padding-right: 34px; min-width: 0; -webkit-appearance: none; appearance: none; }
+  .sbox input.search::-webkit-search-cancel-button { display: none; }
+  .sx { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; border-radius: 50%; border: 0; background: var(--line-strong); color: var(--text); font: 600 13px/22px var(--sans); padding: 0; cursor: pointer; display: none; }
+  .sbox.has .sx { display: block; }
   table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
   th { text-align: left; font-size: 10.5px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--faint); font-weight: 600; padding: 0 10px 10px; border-bottom: 1px solid var(--line); }
   td { padding: 12px 10px; border-bottom: 1px solid rgba(208,138,92,.08); vertical-align: top; }
@@ -207,7 +212,75 @@
   .kpi.link:active { transform: scale(.98); }
   .kpi .go { float: right; color: var(--faint); font-size: 13px; }
   select.sort { background: var(--panel-2); border: 1px solid var(--line); color: var(--text); font: 600 12.5px var(--sans); padding: 8px 10px; border-radius: 10px; outline: none; }
-  .totop { position: fixed; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 5; background: var(--gold); color: var(--ink); border: 0; font: 700 13px var(--sans); padding: 11px 15px; border-radius: 99px; box-shadow: 0 8px 22px rgba(0,0,0,.5); cursor: pointer; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .totop { position: fixed; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 12; width: 40px; height: 40px; padding: 0; background: var(--panel-2); color: var(--gold); border: 1px solid var(--line-strong); font: 700 17px/1 var(--sans); border-radius: 50%; box-shadow: 0 8px 22px rgba(0,0,0,.5); cursor: pointer; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .totop.insheet { top: calc(14px + env(safe-area-inset-top)); bottom: auto; }
+  /* red "!" = unresolved problems; same shape as the ↑ button, bottom left */
+  .bang { position: fixed; left: 16px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 12; width: 40px; height: 40px; padding: 0; background: var(--panel-2); color: var(--red); border: 1px solid rgba(212,84,76,.55); font: 800 18px/1 var(--sans); border-radius: 50%; box-shadow: 0 8px 22px rgba(0,0,0,.5); cursor: pointer; display: none; }
+  .bang.show { display: block; }
+  .bang.hidden { display: none; }
+  body.selecting .bang { bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .prob { display: flex; gap: 10px; align-items: flex-start; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .prob:last-child { border-bottom: 0; }
+  .prob .pn { color: var(--red); font-weight: 700; font-size: 14px; min-width: 20px; font-variant-numeric: tabular-nums; }
+  .prob .pt { flex: 1; min-width: 0; font-size: 14px; line-height: 1.4; }
+  .prob .pt b { font-weight: 600; color: var(--text); }
+  .prob .pd { color: var(--muted); font-size: 12.5px; margin-top: 2px; overflow-wrap: anywhere; }
+  .prob .chip { flex: none; padding: 6px 14px; color: var(--gold-soft); border-color: var(--gold); }
+  .prob .chip:disabled { opacity: .45; }
+  .prob .note2 { color: var(--gold); font-size: 12px; margin-top: 4px; }
+  .fields input.need { border-color: var(--red); box-shadow: 0 0 0 2px rgba(212,84,76,.25); }
+  body.selecting .totop:not(.insheet) { bottom: calc(76px + env(safe-area-inset-bottom)); }
+  /* undo note */
+  .toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translate(-50%, 16px); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 30; background: #2b2b2b; border: 1px solid var(--line-strong); color: var(--text); border-radius: 99px; padding: 7px 7px 7px 16px; display: flex; gap: 10px; align-items: center; font-size: 13.5px; white-space: nowrap; box-shadow: 0 10px 28px rgba(0,0,0,.55); }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+  .toast button { background: transparent; border: 0; color: var(--gold); font: 700 13.5px var(--sans); padding: 5px 10px; cursor: pointer; }
+  .toast button[hidden] { display: none; }
+  body.selecting .toast { bottom: calc(76px + env(safe-area-inset-bottom)); }
+  /* pull to refresh */
+  .ptr { position: fixed; left: 50%; top: calc(8px + env(safe-area-inset-top)); transform: translate(-50%, -60px); z-index: 4; font-size: 12px; color: var(--muted); background: var(--panel-2); border: 1px solid var(--line); border-radius: 99px; padding: 5px 13px; pointer-events: none; }
+  .ptr.ready { color: var(--gold); border-color: var(--line-strong); }
+  #sub { cursor: pointer; }
+  #sub .rf { color: var(--gold); margin-left: 4px; }
+  /* select several */
+  .ck { display: inline-block; flex: none; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--line-strong); vertical-align: -4px; margin-right: 8px; }
+  tr.sel .ck { background: var(--gold); border-color: var(--gold); box-shadow: inset 0 0 0 3px var(--panel); }
+  tr.sel td { background: rgba(208,138,92,.08); }
+  .chip.on-sel { color: var(--gold-soft); border-color: var(--gold); }
+  .selbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 8; display: none; gap: 6px; align-items: center; background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: 99px; padding: 6px 6px 6px 16px; box-shadow: 0 10px 28px rgba(0,0,0,.6); font-size: 13px; color: var(--muted); white-space: nowrap; }
+  body.selecting .selbar { display: flex; }
+  .selbar .chip { padding: 6px 12px; color: var(--text); }
+  .selbar .chip:disabled { opacity: .4; }
+  .selbar .x { border: 0; font-size: 17px; padding: 4px 10px; color: var(--muted); }
+  .split { margin-top: 12px; font-size: 12.5px; color: var(--muted); }
+  .split div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid rgba(208,138,92,.08); }
+  .split span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .split b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+  /* nothing found */
+  .empty { padding: 18px 0 6px; color: var(--muted); font-size: 13.5px; }
+  .empty .more-row { justify-content: flex-start; }
+  /* price drops */
+  .drop { color: var(--amber); }
+  .dropline { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; color: var(--muted); }
+  .dropline b { color: var(--gold-soft); }
+  .dropline .chip { margin-left: auto; padding: 5px 12px; }
+  /* max bid */
+  .bidrow { display: flex; gap: 8px; }
+  .bidrow .sbox { min-width: 0; }
+  .bidrow input.bidr { flex: 0 0 92px; min-width: 0; }
+  .bidopts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 10px 0 2px; }
+  .bidopts .seg { margin-left: 0; }
+  .bidopts .seg + .seg { margin-left: auto; }
+  .bidbig { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 16px 0 6px; }
+  .bidbig .big { font-family: var(--display); font-size: 42px; font-weight: 600; color: var(--gold-soft); line-height: 1; font-variant-numeric: tabular-nums; }
+  .bidbig .big.guess { color: var(--amber); font-style: italic; }
+  .bidbig .lbl { font-size: 11px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--muted); }
+  .bidline { font-size: 13px; color: var(--muted); line-height: 1.6; }
+  .bidline b { color: var(--text); font-weight: 600; }
+  .bidline a { color: var(--gold); cursor: pointer; font-weight: 600; }
+  .sims { margin-top: 12px; border-top: 1px solid var(--line); }
+  .sim { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(208,138,92,.08); font-size: 13px; cursor: pointer; }
+  .sim .iname { -webkit-line-clamp: 1; }
+  .sim .num { white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
   .totop.show { opacity: 1; pointer-events: auto; }
   .loading { color: var(--muted); padding: 60px 0; text-align: center; font-family: var(--display); font-size: 22px; }
   .err { color: var(--red); }
@@ -235,20 +308,41 @@
   * { -webkit-tap-highlight-color: transparent; }
   body { touch-action: manipulation; }
   button, .chip, .kpi, .shelf, .sec-head, .more-row, .gchip, a { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-  @media (pointer: coarse) { input.search, .lvl select { font-size: 16px; } }
+  @media (pointer: coarse) { input.search, .lvl select, .bulkf select { font-size: 16px; } }
 </style>
 </head>
 <body data-k="">
 <header>
   <div>
     <h1>Mega<em>Saver</em></h1>
-    <div class="sub" id="sub">Auction resale ledger</div>
+    <div class="sub" id="sub" role="button" title="Tap to refresh">Auction resale ledger</div>
   </div>
 </header>
 
 <div id="app"><div class="loading">Loading your purchases…</div></div>
 
-<button class="totop" id="totop" aria-label="Back to top">↑ Top</button>
+<button class="totop" id="totop" aria-label="Back to top">↑</button>
+<button class="bang" id="bang" aria-label="Unresolved problems">!</button>
+<div class="veil" id="veil5">
+  <div class="sheet tall" role="dialog" aria-modal="true">
+    <h3>Problems<button class="info" aria-label="What is this?">i</button></h3>
+    <div class="meta" id="pMeta"></div>
+    <div class="hint desc"><b>Fix</b> does what it can by itself: reads an email again, runs the purchase check, asks the Mac to check prices, or opens the item so you can correct it. When a problem needs Claude, <b>Fix</b> copies a short message: paste it into Claude Code in the MegaSaver folder. A problem disappears from this list on its own once it's solved.</div>
+    <div id="pBody"></div>
+    <div class="btns"><button class="btn" id="pClose">Done</button></div>
+  </div>
+</div>
+<div class="ptr" id="ptr">↓ Pull to refresh</div>
+<div class="toast" id="toast" role="status"><span id="toastT"></span><button id="toastU" hidden>Undo</button></div>
+<div class="selbar" id="selbar"><span id="selN">0 selected</span><button class="chip" id="selSold">Sold…</button><button class="chip" id="selMove">Move…</button><button class="chip x" id="selX" aria-label="Stop selecting">×</button></div>
+<div class="veil" id="veil4">
+  <div class="sheet tall" role="dialog" aria-modal="true">
+    <h3 id="bTitle"></h3>
+    <div class="meta" id="bMeta"></div>
+    <div id="bBody"></div>
+    <div class="btns"><button class="btn" id="bCancel">Cancel</button><button class="btn primary" id="bApply">Save</button></div>
+  </div>
+</div>
 <div class="veil" id="veil">
   <div class="sheet tall" role="dialog" aria-modal="true">
     <h3 id="eTitle"></h3>
@@ -261,6 +355,7 @@
       <div><label for="eSpot">Spot</label><select id="eSpot"></select></div>
     </div>
     <div class="preview" id="ePreview"></div>
+    <div id="eDrop"></div>
     <div class="listing" id="eList"></div>
     <div class="btns">
       <button class="btn" id="eCancel">Cancel</button>
@@ -290,7 +385,7 @@
 
 <script>
 (function () {
-  const BUILD = '20261203110140';
+  const BUILD = '20261203141909';
   async function check() {
     try {
       const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
@@ -324,14 +419,18 @@
     const api = {
       withSuccessHandler(f) { ok = f; return api; },
       withFailureHandler(f) { fail = f; return api; },
-      getDashboardData() { call('GET').then((j) => ok({ rows: j.rows, places: j.places, groupSpots: j.groupSpots, groups: j.groups, priceCheck: j.priceCheck, updated: j.updated })).catch(fail); },
+      getDashboardData() { call('GET').then((j) => { delete j.ok; ok(j); }).catch(fail); },
       savePlace(dk, key, item, group, spot) { call('POST', { k: window.__MS_KEY, action: 'place', key, item, group, spot }).then((j) => ok(j.result)).catch(fail); },
       saveGroupSpot(dk, group, spots) { call('POST', { k: window.__MS_KEY, action: 'groupSpot', group, spots }).then((j) => ok(j.result)).catch(fail); },
       getListing(dk, key) { fetch(API + '?api=listing&k=' + encodeURIComponent(window.__MS_KEY) + '&key=' + encodeURIComponent(key)).then((r) => r.json()).then((j) => { if (!j.ok) throw new Error(j.error || 'Something went wrong'); ok(j.listing); }).catch(fail); },
       requestPriceCheck(dk) { call('POST', { k: window.__MS_KEY, action: 'requestPriceCheck' }).then((j) => ok(j.result)).catch(fail); },
       sortOther(dk, scope) { call('POST', { k: window.__MS_KEY, action: 'sortOther', scope }).then((j) => ok(j.result)).catch(fail); },
       editGroup(dk, op, name, newName) { call('POST', { k: window.__MS_KEY, action: 'group', op, name, newName }).then((j) => ok(j.result)).catch(fail); },
-      saveItem(dk, key, asked, sold, dateSold) { call('POST', { k: window.__MS_KEY, action: 'save', key, asked, sold, dateSold }).then((j) => ok(j.result)).catch(fail); },
+      saveItem(dk, key, asked, sold, dateSold, askedSince) { call('POST', { k: window.__MS_KEY, action: 'save', key, asked, sold, dateSold, askedSince }).then((j) => ok(j.result)).catch(fail); },
+      saveMany(dk, items) { call('POST', { k: window.__MS_KEY, action: 'saveMany', items }).then((j) => ok(j.result)).catch(fail); },
+      savePlaces(dk, list) { call('POST', { k: window.__MS_KEY, action: 'places', list }).then((j) => ok(j.result)).catch(fail); },
+      fixProblem(dk, id) { call('POST', { k: window.__MS_KEY, action: 'fixProblem', id }).then((j) => ok(j.result)).catch(fail); },
+      bidAdvice(dk, req) { call('POST', { k: window.__MS_KEY, action: 'bidAdvice', req }).then((j) => ok(j.result)).catch(fail); },
       removeItem(dk, key, reason) { call('POST', { k: window.__MS_KEY, action: 'remove', key, reason }).then((j) => ok(j.result)).catch(fail); },
     };
     return api;
@@ -362,6 +461,15 @@ let AGEB = 60;   // old stock: which age bucket is shown
 let PLACES = {};
 let PRICE_CHECK = {};
 let GROUP_SPOTS = {};
+let ASKED_SINCE = {};   // key -> day the asking price was set in the app
+let SRV_PROBLEMS = [];  // problems found by the server (emails, Sheet values, things that stopped)
+let KEYSET = null, KEYLABEL = ''; // Items filter "keys": a fixed list of items (from a problem)
+let SELECT = false;     // "Select" mode in Items
+const SEL = new Set();  // selected item keys
+let OLDV = 'age';       // Old stock: by age / price drops
+let BIDQ = '', BIDR = '';
+const BID_AI = {};      // AI answers, kept until the app is closed
+const ls = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
 
 // Item groups ("kinds"). Ordered: first matching rule wins. Edit words here to fix sorting.
 const KIND_RULES = [
@@ -479,16 +587,28 @@ function statusOf(r) {
 // Opening is instant: the last data saved on the phone is shown right away, then the fresh
 // data (Google needs a few seconds) replaces it quietly.
 function applyData(data, cached) {
-  ROWS = data.rows; PLACES = data.places || {}; PRICE_CHECK = data.priceCheck || {};
+  ROWS = data.rows; PLACES = data.places || {}; PRICE_CHECK = data.priceCheck || {}; ASKED_SINCE = data.askedSince || {}; SRV_PROBLEMS = data.problems || [];
   setGroups(data.groups && data.groups.length ? data.groups : DEFAULT_GROUPS); setGroupSpots(data.groupSpots);
-  ROWS.forEach((r) => { if (r.dateSold && r.dateSold < '2020') r.dateSold = null; place(r); });
-  const typing = document.activeElement && document.activeElement.id === 'q';
+  ROWS.forEach((r) => { if (r.dateSold && r.dateSold < '2020') { r.badSold = r.dateSold; r.dateSold = null; } r.askedSince = ASKED_SINCE[r.key] || ''; place(r); });
+  const live = new Set(ROWS.map((r) => r.key)); [...SEL].forEach((k) => { if (!live.has(k)) SEL.delete(k); });
+  const act = document.activeElement && ['q', 'bidQ', 'bidR'].includes(document.activeElement.id) ? document.activeElement.id : null;
   const y = window.scrollY;
   render();
   window.scrollTo(0, y);
-  if (typing) { const q = document.getElementById('q'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
-  document.getElementById('sub').textContent = 'Auction resale ledger · ' + data.rows.length + ' items · ' + (cached ? 'refreshing…' : 'updated ' + data.updated);
+  if (act) { const el = document.getElementById(act); el.focus(); try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) {} }
+  setSub(cached ? 'refreshing…' : 'updated ' + data.updated, !cached);
 }
+function setSub(text, canTap) {
+  document.getElementById('sub').innerHTML = 'Auction resale ledger · ' + ROWS.length + ' items · ' + esc(text) + (canTap ? '<span class="rf">↻</span>' : '');
+}
+// Tap "updated …" (or pull the page down) to get fresh data now.
+function refreshNow() {
+  if (!ROWS.length) return;
+  setSub('refreshing…', false);
+  lastLoad = Date.now();
+  load();
+}
+document.getElementById('sub').onclick = refreshNow;
 const anySheetOpen = () => !!document.querySelector('.veil.open');
 function load() {
   let shown = false;
@@ -501,7 +621,7 @@ function load() {
       go();
     })
     .withFailureHandler((e) => {
-      if (shown) { document.getElementById('sub').textContent = 'Auction resale ledger · offline copy · could not refresh'; return; }
+      if (shown) { setSub('offline copy · could not refresh', true); return; }
       document.getElementById('app').innerHTML = '<div class="loading err">Could not load: ' + esc(e.message) + '</div>';
     })
     .getDashboardData(KEY);
@@ -560,13 +680,15 @@ function render() {
   const soldMargin = earned - soldCost;
 
   const counts = { all: ROWS.length, stock: unsold.length, listed: listed.length, sold: soldRows.length, old: unsold.filter((r) => r.age >= 60).length };
+  const be = breakEven(profit);
+  document.body.classList.toggle('selecting', SELECT);
 
   document.getElementById('app').innerHTML = `
     <section ${sec('summary')} sum-wrap">
-      <div class="sec-head sum-head"><span class="label">Summary</span>${CHEV}</div>
-      <div class="sec-body"><div class="kpis">
+      <div class="sec-head sum-head"><span class="label">Summary${be ? INFO : ''}</span>${CHEV}</div>
+      <div class="sec-body">${be ? `<div class="h2sub desc">${be.detail}</div>` : ''}<div class="kpis">
       <div class="kpi hero link" data-go="sold,profitHi"><div class="label">Total profit <span class="go">›</span></div><div class="value">${money0(profit)}</div>
-        <span class="pill ${profit >= 0 ? 'good' : 'bad'}">${profit >= 0 ? '▲ In profit' : '▼ Still recovering cost'}</span></div>
+        <span class="pill ${profit >= 0 ? 'good' : 'bad'}">${profit >= 0 ? '▲ In profit' : '▼ Still recovering cost'}</span>${be ? `<div class="note">${be.line}</div>` : ''}</div>
       <div class="kpi link" data-go="all,new"><div class="label">Total spent <span class="go">›</span></div><div class="value">${money0(spent)}</div><div class="note">Bids + 18% + $2.50 + 12% tax</div></div>
       <div class="kpi link" data-go="sold,new"><div class="label">Total earned <span class="go">›</span></div><div class="value">${money0(earned)}</div><div class="note">${soldRows.length} items sold</div></div>
       <div class="kpi link" data-go="sold,profitHi"><div class="label">Profit on sold items <span class="go">›</span></div><div class="value">${money0(soldMargin)}</div>
@@ -578,13 +700,14 @@ function render() {
     <section ${sec('items')} card" style="margin-bottom:14px">
       <div class="sec-head"><h2>Items${INFO}</h2>${CHEV}</div>
       <div class="sec-body">
-      <div class="h2sub desc">Tap an item to enter what you asked or sold it for. <b>Check new prices</b> asks the Mac to look up real prices on the Mega Savers site now (it also runs every day at 4 PM). The Mac must be on; you get the "New items" email when it's done.</div>
+      <div class="h2sub desc">Tap an item to enter what you asked or sold it for. <b>Select</b> lets you tick several items and mark them sold together (one total price, split between them) or move them to another group or shelf. After any save, <b>Undo</b> shows for a few seconds. <b>Check new prices</b> asks the Mac to look up real prices on the Mega Savers site now (it also runs every day at 4 PM). The Mac must be on; you get the "New items" email when it's done.</div>
       <div class="pcheck"><span id="pcStatus">${priceCheckText()}</span><button class="chip" id="pcBtn" ${PRICE_CHECK.requested ? 'disabled' : ''}>${PRICE_CHECK.requested ? 'Requested' : 'Check new prices'}</button></div>
       <div class="toolbar">
         <div class="chips" id="chips">
           ${[['all', 'All'], ['stock', 'In stock'], ['listed', 'Listed'], ['sold', 'Sold'], ['old', '60+ days']].map(([k, l]) => `<button class="chip ${FILTER === k ? 'on' : ''}" data-f="${k}">${l}<span class="n">${counts[k]}</span></button>`).join('')}
+          ${FILTER === 'keys' && KEYSET ? `<button class="chip on" data-f="all" aria-label="Stop showing these">${esc(KEYLABEL)}<span class="n">${ROWS.filter((r) => KEYSET.has(r.key)).length}</span> ×</button>` : ''}
         </div>
-        <input class="search" id="q" placeholder="Search: any words, any order" value="${esc(QUERY)}">
+        <span class="sbox ${QUERY ? 'has' : ''}" id="sbox"><input class="search" id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search: any words, any order" value="${esc(QUERY)}"><button class="sx" id="qx" aria-label="Clear search">×</button></span>
         <select class="sort" id="grp" aria-label="Group">
           <option value="all">All groups</option>
           ${GROUPS.map((g) => `<option value="${esc(g)}" ${GROUP === g ? 'selected' : ''}>${esc(g)}</option>`).join('')}
@@ -593,8 +716,25 @@ function render() {
           ${[['new', 'Newest first'], ['old', 'Oldest first'], ['profitHi', 'Profit: high → low'], ['profitLo', 'Profit: low → high'], ['costHi', 'Cost: high → low'], ['costLo', 'Cost: low → high']]
             .map(([k, l]) => `<option value="${k}" ${SORT === k ? 'selected' : ''}>${l}</option>`).join('')}
         </select>
+        <button class="chip ${SELECT ? 'on-sel' : ''}" id="selBtn">${SELECT ? 'Done' : 'Select'}</button>
       </div>
       <div id="tbl"></div>
+      </div>
+    </section>
+
+    <section ${sec('bid')} card" style="margin-bottom:14px">
+      <div class="sec-head"><h2>Max bid${INFO}</h2>${CHEV}</div>
+      <div class="sec-body">
+        <div class="h2sub desc">Before bidding: type the item name (and the retail price, if the auction shows it). <b>My sales</b> looks at similar items you already sold: what they went for and how fast. <b>AI</b> asks Google's free AI for a Marketplace price, which helps for things you never sold. The target is the profit you want on what you pay. <b>Max bid</b> is the highest bid that still makes that profit after the 18% fee, $2.50 and 12% tax.</div>
+        <div class="bidrow">
+          <span class="sbox ${BIDQ ? 'has' : ''}" id="bidBox"><input class="search" id="bidQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="Item name from the auction" value="${esc(BIDQ)}"><button class="sx" id="bidX" aria-label="Clear">×</button></span>
+          <input class="search bidr" id="bidR" inputmode="decimal" autocomplete="off" placeholder="Retail $" value="${esc(BIDR)}">
+        </div>
+        <div class="bidopts">
+          <span class="seg" id="bidMode">${[['mine', 'My sales'], ['ai', 'AI']].map(([k, l]) => `<button class="${bidMode() === k ? 'on' : ''}" data-m="${k}">${l}</button>`).join('')}</span>
+          <span class="seg" id="bidT" aria-label="Profit target">${[['30', '+30%'], ['50', '+50%'], ['100', '×2']].map(([k, l]) => `<button class="${bidTarget() === Number(k) ? 'on' : ''}" data-t="${k}">${l}</button>`).join('')}</span>
+        </div>
+        <div id="bidOut"></div>
       </div>
     </section>
 
@@ -622,7 +762,7 @@ function render() {
     <section ${sec('old')} card" style="margin-bottom:14px">
       <div class="sec-head"><h2>Old stock${INFO}</h2>${CHEV}</div>
       <div class="sec-body">
-        <div class="h2sub desc">Unsold items by how long you've had them. Discount or bundle the old ones.</div>
+        <div class="h2sub desc"><b>By age</b>: unsold items by how long you've had them. <b>Price drops</b>: listed items that haven't sold, with a suggested lower price: about 15% less for every 30 days without a sale (at most 45%, or 30% when the listing date is unknown). It doesn't go below what you paid until 90 days. Days count from when you set the asking price in this app; older listings count from the day you bought them (shown in amber). Nothing changes until you tap <b>Use</b>.</div>
         <div id="oldBody"></div>
       </div>
     </section>
@@ -644,6 +784,7 @@ function render() {
   drawTable();
   // Filter chips: redraw only the list, keep the page where it is.
   document.querySelectorAll('#chips .chip').forEach((b) => b.onclick = () => {
+    if (FILTER === 'keys') { FILTER = b.dataset.f; SHOWN = baseShown(); KEYSET = null; rerender(); return; }
     FILTER = b.dataset.f; SHOWN = baseShown();
     document.querySelectorAll('#chips .chip').forEach((c) => c.classList.toggle('on', c === b));
     drawTable();
@@ -674,11 +815,20 @@ function render() {
   drawOld();
   drawMap();
   const q = document.getElementById('q');
-  q.oninput = () => { QUERY = q.value; SHOWN = baseShown(); drawTable(); };
+  const box = document.getElementById('sbox');
+  q.oninput = () => { QUERY = q.value; box.classList.toggle('has', !!QUERY); SHOWN = baseShown(); drawTable(); };
+  const clear = () => { q.value = ''; q.oninput(); };
+  document.getElementById('qx').onclick = () => { clear(); q.focus(); };
+  q.onkeydown = (e) => { if (e.key === 'Escape') { clear(); q.blur(); } };
+  document.getElementById('selBtn').onclick = () => setSelect(!SELECT);
+  wireBid();
+  updSelbar();
+  updBang();
 }
 
 function matchFilter(r) {
   if (FILTER === 'all') return true;
+  if (FILTER === 'keys') return !!KEYSET && KEYSET.has(r.key);
   if (FILTER === 'stock') return r.sold == null;          // everything not sold yet (incl. listed)
   if (FILTER === 'listed') return r.sold == null && r.asked != null;
   if (FILTER === 'old') return r.sold == null && r.age >= 60;
@@ -722,9 +872,9 @@ function drawTable() {
   const rows = list.slice(0, SHOWN).map((r) => {
     const st = statusOf(r);
     const p = r.sold != null ? r.sold - r.total : null;
-    return `<tr data-k="${esc(r.key)}">
+    return `<tr data-k="${esc(r.key)}" class="${SELECT && SEL.has(r.key) ? 'sel' : ''}">
       <td class="muted hide-sm" style="white-space:nowrap">${fmtDate(r.date)}</td>
-      <td class="item"><div class="iname">${esc(r.item)}</div><div class="imeta"><span class="date-sm">${fmtDate(r.date)} · </span>${r.sold == null && r.age >= 30 ? `<span style="color:var(--amber)">${r.age} days</span> · ` : ''}Lot ${esc(r.lot)} · ${esc(r.group)}${r.spot && r.sold == null ? `<span class="spot">${esc(r.spot)}</span>` : ''}<span class="hide-sm"> · ${esc(r.invoice)}</span></div></td>
+      <td class="item"><div class="iname">${SELECT ? '<span class="ck"></span>' : ''}${esc(r.item)}</div><div class="imeta"><span class="date-sm">${fmtDate(r.date)} · </span>${r.sold == null && r.age >= 30 ? `<span style="color:var(--amber)">${r.age} days</span> · ` : ''}Lot ${esc(r.lot)} · ${esc(r.group)}${r.spot && r.sold == null ? `<span class="spot">${esc(r.spot)}</span>` : ''}<span class="hide-sm"> · ${esc(r.invoice)}</span></div></td>
       <td class="num">${money(r.total)}<div class="imeta">bid ${money(r.paid)}</div></td>
       <td class="num hide-sm">${r.asked != null ? money(r.asked) : '<span class="muted">—</span>'}</td>
       <td class="num">${r.sold != null ? money(r.sold) + `<div class="imeta profit-sm"><span class="${p >= 0 ? 'pos' : 'neg'}">${p >= 0 ? '+' : ''}${money(p)}</span></div>` : `<span class="status ${st}">${st === 'listed' ? 'Listed' : 'In stock'}</span>`}</td>
@@ -735,15 +885,44 @@ function drawTable() {
     ${found.close ? '<div class="muted" style="font-size:12.5px;margin:4px 0 6px">No item has all these words. Closest matches:</div>' : ''}
     <table><thead><tr><th class="hide-sm">Bought</th><th>Item</th><th class="num">Cost</th><th class="num hide-sm">Asked</th><th class="num">Sold</th><th class="num hide-sm">Profit</th></tr></thead>
     <tbody>${rows}</tbody></table>
-    <div class="more-row">${list.length > SHOWN ? `<button class="chip more" id="more">Show more (${list.length - SHOWN} left)</button>` : ''}${SHOWN > 3 && list.length > 3 ? '<button class="chip more" id="less">Show less</button>' : ''}</div>`
-    : '<div class="muted" style="padding:20px 0">Nothing matches.</div>';
-  document.querySelectorAll('tbody tr').forEach((tr) => tr.onclick = () => openEdit(tr.dataset.k));
+    <div class="more-row">${SELECT ? `<button class="chip more" id="selShown">${list.slice(0, SHOWN).every((r) => SEL.has(r.key)) ? 'Unselect shown' : 'Select shown (' + Math.min(SHOWN, list.length) + ')'}</button>` : ''}${list.length > SHOWN ? `<button class="chip more" id="more">Show more (${list.length - SHOWN} left)</button>` : ''}${SHOWN > 3 && list.length > 3 ? '<button class="chip more" id="less">Show less</button>' : ''}</div>`
+    : emptyHtml();
+  document.querySelectorAll('#tbl tbody tr').forEach((tr) => tr.onclick = () => SELECT ? toggleSel(tr) : openEdit(tr.dataset.k));
+  const selShown = document.getElementById('selShown');
+  if (selShown) selShown.onclick = () => {
+    const shown = list.slice(0, SHOWN), all = shown.every((r) => SEL.has(r.key));
+    shown.forEach((r) => all ? SEL.delete(r.key) : SEL.add(r.key));
+    drawTable(); updSelbar();
+  };
+  wireEmpty();
   const more = document.getElementById('more');
   if (more) more.onclick = () => { SHOWN += 10; drawTable(); };
   const less = document.getElementById('less');
   if (less) less.onclick = () => {
     SHOWN = 3; drawTable();
     const box = document.querySelector('[data-sec="items"]'); if (box && box.getBoundingClientRect().top < 0) box.scrollIntoView({ block: 'start' });
+  };
+}
+
+// Nothing found: say where we looked, offer to clear the search or look in all items.
+const FILTER_NAMES = { all: 'All', stock: 'In stock', listed: 'Listed', sold: 'Sold', old: '60+ days', keys: 'this list' };
+function emptyHtml() {
+  const q = QUERY.trim();
+  const narrowed = FILTER !== 'all' || GROUP !== 'all';
+  const where = narrowed ? ' in ' + [FILTER !== 'all' ? FILTER_NAMES[FILTER] : '', GROUP !== 'all' ? GROUP : ''].filter(Boolean).map(esc).join(' · ') : '';
+  const elsewhere = narrowed ? searchRows(ROWS, q).list.length : 0;
+  return `<div class="empty">${q ? `No items match "<b>${esc(q)}</b>"${where}.` : `Nothing here${where}.`}
+    <div class="more-row">${q ? '<button class="chip" id="emClear">Clear search</button>' : ''}${narrowed && (elsewhere || !q) ? `<button class="chip" id="emAll">${q ? 'Look in all items (' + elsewhere + ')' : 'Show all items'}</button>` : ''}</div></div>`;
+}
+function wireEmpty() {
+  const c = document.getElementById('emClear');
+  if (c) c.onclick = () => { const q = document.getElementById('q'); q.value = ''; q.oninput(); };
+  const a = document.getElementById('emAll');
+  if (a) a.onclick = () => {
+    FILTER = 'all'; GROUP = 'all'; SHOWN = baseShown();
+    document.querySelectorAll('#chips .chip').forEach((x) => x.classList.toggle('on', x.dataset.f === 'all'));
+    document.getElementById('grp').value = 'all';
+    drawTable();
   };
 }
 
@@ -800,9 +979,52 @@ function drawGroups() {
   el.querySelectorAll('tr[data-g]').forEach((tr) => tr.onclick = () => goItems(GVIEW === 'have' ? 'all' : 'sold', 'new', tr.dataset.g));
 }
 
+// Price-drop ladder: a listed item that hasn't sold gets ~15% off per 30 days (max 45%;
+// 30% when we don't know when it was listed). Not below cost before 90 days.
+function dropFor(r) {
+  if (r.sold != null || r.asked == null || r.asked <= 0) return null;
+  const known = !!r.askedSince;
+  const days = ageDays(known ? r.askedSince : r.date);
+  const steps = Math.min(known ? 3 : 2, Math.floor(days / 30));
+  if (steps < 1) return null;
+  const round = (v, up) => v > 20 ? (up ? Math.ceil(v / 5) : Math.round(v / 5)) * 5 : (up ? Math.ceil(v) : Math.round(v));
+  let price = round(r.asked * (1 - 0.15 * steps), false), below = false;
+  if (price < r.total) { if (days >= 90) below = true; else price = round(r.total, true); }
+  if (price < 1 || price >= r.asked) return null;
+  return { price, days, known, pct: Math.round((1 - price / r.asked) * 100), below };
+}
+function drops() {
+  return ROWS.map((r) => ({ r, d: dropFor(r) })).filter((x) => x.d).sort((a, b) => b.d.days - a.d.days);
+}
+let DROPS_SHOWN = 10;
+function drawDrops(el, tabs) {
+  const list = drops();
+  el.innerHTML = tabs + (list.length ? `<table><thead><tr><th>Item</th><th class="num">Asked</th><th class="num">Try</th><th></th></tr></thead><tbody>` +
+    list.slice(0, DROPS_SHOWN).map(({ r, d }) => `<tr data-k="${esc(r.key)}">
+      <td class="item"><div class="iname">${esc(r.item)}</div><div class="imeta"><span class="${d.known ? '' : 'drop'}">${d.known ? 'listed' : 'bought'} ${d.days} days ago</span> · cost ${money0(r.total)}${r.spot ? `<span class="spot">${esc(r.spot)}</span>` : ''}</div></td>
+      <td class="num">${money0(r.asked)}</td>
+      <td class="num"><b style="color:var(--gold-soft)">${money0(d.price)}</b><div class="imeta">−${d.pct}%${d.below ? ' · <span class="neg">below cost</span>' : ''}</div></td>
+      <td class="num"><button class="chip" data-use="${esc(r.key)}" style="padding:5px 11px">Use</button></td></tr>`).join('') +
+    `</tbody></table>${list.length > DROPS_SHOWN ? `<div class="more-row"><button class="chip more" id="dropMore">Show more (${list.length - DROPS_SHOWN} left)</button></div>` : ''}`
+    : '<div class="muted" style="padding:12px 0">No price drops to suggest right now.</div>');
+  el.querySelectorAll('tr[data-k]').forEach((tr) => tr.onclick = (e) => { if (!e.target.closest('[data-use]')) openEdit(tr.dataset.k); });
+  el.querySelectorAll('[data-use]').forEach((b) => b.onclick = () => {
+    const r = ROWS.find((x) => x.key === b.dataset.use), d = r && dropFor(r);
+    if (!d) return;
+    b.disabled = true; b.textContent = '…';
+    saveRows([{ r, asked: d.price, sold: r.sold, dateSold: r.dateSold }], `${r.item.slice(0, 28)}${r.item.length > 28 ? '…' : ''} → ${money0(d.price)}`, () => { b.disabled = false; b.textContent = 'Use'; });
+  });
+  const more = document.getElementById('dropMore');
+  if (more) more.onclick = () => { DROPS_SHOWN += 10; drawOld(); };
+}
+
 function drawOld() {
   const el = document.getElementById('oldBody');
   if (!el) return;
+  const nDrops = drops().length;
+  const tabs = `<div class="gtabs"><button class="chip ov ${OLDV === 'age' ? 'on' : ''}" data-v="age">By age</button><button class="chip ov ${OLDV === 'drops' ? 'on' : ''}" data-v="drops">Price drops<span class="n">${nDrops}</span></button></div>`;
+  const wireTabs = () => el.querySelectorAll('.ov').forEach((b) => b.onclick = () => { OLDV = b.dataset.v; DROPS_SHOWN = 10; drawOld(); });
+  if (OLDV === 'drops') { drawDrops(el, tabs); wireTabs(); return; }
   const stock = ROWS.filter((r) => r.sold == null);
   const B = [[30, 60, '30–59 days'], [60, 90, '60–89 days'], [90, 1e9, '90+ days']];
   const tiles = B.map(([lo, hi, label]) => {
@@ -815,12 +1037,13 @@ function drawOld() {
   old.forEach((r) => { const g = by[r.group] = by[r.group] || { n: 0, cost: 0, listed: 0 }; g.n++; g.cost += r.total; if (r.asked != null) g.listed++; });
   const gs = Object.keys(by).sort((a, b) => by[b].n - by[a].n);
   const label = (B.find((b) => b[0] === AGEB) || B[1])[2];
-  el.innerHTML = `<div class="agek">${tiles}</div>` + (gs.length ?
+  el.innerHTML = tabs + `<div class="agek">${tiles}</div>` + (gs.length ?
     `<table><thead><tr><th>${label}, by group</th><th class="num">Spot</th><th class="num">Items</th><th class="num hide-sm">Listed</th><th class="num">Cost</th></tr></thead><tbody>` +
     gs.map((g) => `<tr data-g="${esc(g)}"><td class="item"><div class="iname">${esc(g)}</div></td><td class="num">${spotsOf(g).length ? spotsOf(g).map((sp) => `<span class="spot">${esc(sp)}</span>`).join('') : '<span class="muted">—</span>'}</td><td class="num">${by[g].n}</td><td class="num hide-sm">${by[g].listed}</td><td class="num">${money0(by[g].cost)}</td></tr>`).join('') +
     '</tbody></table>' : '<div class="muted" style="padding:12px 0">Nothing in this range.</div>');
   el.querySelectorAll('[data-b]').forEach((t) => t.onclick = () => { AGEB = Number(t.dataset.b); drawOld(); });
   el.querySelectorAll('tr[data-g]').forEach((tr) => tr.onclick = () => goItems(AGEB >= 60 ? 'old' : 'stock', 'old', tr.dataset.g));
+  wireTabs();
 }
 
 function spotItems(code) { return ROWS.filter((r) => r.sold == null && r.spots.includes(code)); }
@@ -1089,6 +1312,7 @@ function openEdit(key) {
   const r = ROWS.find((x) => x.key === key);
   if (!r) return;
   EDIT = r;
+  document.querySelectorAll('#veil .need').forEach((x) => x.classList.remove('need'));
   document.getElementById('eTitle').textContent = r.item;
   document.getElementById('eMeta').textContent = `Lot ${r.lot} · bought ${fmtDate(r.date)} · cost ${money(r.total)} (bid ${money(r.paid)})`;
   document.getElementById('eAsked').value = r.asked != null ? r.asked : '';
@@ -1099,7 +1323,11 @@ function openEdit(key) {
     GROUPS.map((g) => `<option value="${esc(g)}" ${pg.group === g ? 'selected' : ''}>${esc(g)}</option>`).join('');
   fillSpots(pg.spot || '');
   updatePreview();
+  const d = dropFor(r);
+  $('eDrop').innerHTML = d ? `<div class="dropline"><span>Price drop: <b>${money0(d.price)}</b> · −${d.pct}%, ${d.known ? 'listed' : 'bought'} ${d.days} days ago${d.below ? ' · <span class="neg">below cost</span>' : ''}</span><button class="chip" id="eDropUse">Use</button></div>` : '';
+  if (d) $('eDropUse').onclick = () => { $('eAsked').value = d.price; };
   showListing(r);
+  document.querySelector('#veil .sheet').scrollTop = 0;
   document.getElementById('veil').classList.add('open');
 }
 
@@ -1133,7 +1361,7 @@ function showListing(r) {
     const v = mode === 'site' ? site : ai;
     box.innerHTML = `<div class="lst-h">Listing<button class="info" aria-label="What is this?">i</button>
         ${ai && site ? `<span class="seg"><button class="${mode === 'ai' ? 'on' : ''}" data-mode="ai">AI</button><button class="${mode === 'site' ? 'on' : ''}" data-mode="site">Mega Savers</button></span>` : ''}</div>
-      <div class="hint desc"><b>AI</b> = text written by Google's free AI. <b>Mega Savers</b> = the text from the auction page of your lot (retail price removed, your pickup line added). <b>≈ Google guess</b> = price guessed from the name only. <b>✓ Checked</b> = based on the real retail price from Mega Savers. Check before posting.</div>
+      <div class="hint desc"><b>AI</b> = written by Google's free AI in your style, from the Mega Savers text when it was found (older ones are being redone a few at a time). <b>Mega Savers</b> = the auction page text of your lot as it is (retail price removed, your pickup line added). <b>≈ Google guess</b> = price guessed from the name only. <b>✓ Checked</b> = based on the real retail price from Mega Savers. Check before posting.</div>
       ${l.price != null ? `<div class="lst-price">${l.source === 'checked' ? '<span class="src ok">✓ Checked</span>' : '<span class="src guess">≈ Google guess</span>'}<b class="${l.source === 'checked' ? '' : 'guess'}">${money0(l.price)}</b><span class="muted">${l.retail ? (l.source === 'checked' ? 'retail ' + money0(l.retail) : 'new ~' + money0(l.retail)) : ''}${l.price < r.total ? ' · <span class="neg">below cost</span>' : ''}</span><button class="chip" id="lUse">${l.source === 'checked' ? 'Use as asked' : 'Use guess'}</button></div>` : ''}
       <div class="lst-title">${esc(v.title)}</div>
       <div class="lst-desc">${esc(v.description)}</div>
@@ -1178,18 +1406,23 @@ document.getElementById('eSave').onclick = () => {
   const sold = document.getElementById('eSold').value.trim();
   if ((asked && num(asked) == null) || (sold && num(sold) == null)) { alert('Please type prices as numbers, like 25 or 12.50'); return; }
   btn.disabled = true; btn.textContent = 'Saving…';
+  const row = EDIT;
+  const prev = { asked: row.asked, sold: row.sold, dateSold: row.dateSold || '', askedSince: row.askedSince || '', place: Object.assign({}, PLACES[row.key] || {}) };
   google.script.run
     .withSuccessHandler((r) => {
-      Object.assign(EDIT, r);
+      Object.assign(row, r);
+      row.badSold = null;
+      let placeChanged = false;
       const done = () => {
         btn.disabled = false; btn.textContent = 'Save';
         document.getElementById('veil').classList.remove('open');
-        render();
+        rerender();
+        toast('Saved', () => undoEdit(row, prev, placeChanged));
       };
       const g = document.getElementById('eGroup').value, sp = document.getElementById('eSpot').value;
-      const old = PLACES[EDIT.key] || {};
+      const old = PLACES[row.key] || {};
       if ((old.group || '') === g && (old.spot || '') === sp) return done();
-      const row = EDIT;
+      placeChanged = true;
       google.script.run
         .withSuccessHandler(() => {
           if (g || sp) PLACES[row.key] = { group: g, spot: sp }; else delete PLACES[row.key];
@@ -1199,12 +1432,420 @@ document.getElementById('eSave').onclick = () => {
         .savePlace(KEY, row.key, row.item, g, sp);
     })
     .withFailureHandler((e) => { btn.disabled = false; btn.textContent = 'Save'; alert('Not saved: ' + e.message); })
-    .saveItem(KEY, EDIT.key, asked, sold, document.getElementById('eDate').value);
+    .saveItem(KEY, row.key, asked, sold, document.getElementById('eDate').value);
+};
+// Undo the last item save: old prices (and old asking-price date), and old group / spot if those changed.
+function undoEdit(row, prev, placeChanged) {
+  google.script.run
+    .withSuccessHandler((r) => {
+      Object.assign(row, r);
+      if (!placeChanged) { rerender(); toast('Undone'); return; }
+      sendPlaces([{ key: row.key, item: row.item, group: prev.place.group || '', spot: prev.place.spot || '' }], () => toast('Undone'));
+    })
+    .withFailureHandler((e) => alert('Undo failed: ' + e.message))
+    .saveItem(KEY, row.key, prev.asked == null ? '' : prev.asked, prev.sold == null ? '' : prev.sold, prev.dateSold, prev.askedSince);
+}
+
+const $ = (id) => document.getElementById(id);
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+function rerender() { const y = window.scrollY; render(); window.scrollTo(0, y); }
+
+// ---- "Saved · Undo" note
+let toastTimer;
+function toast(msg, undo) {
+  const t = $('toast'), u = $('toastU');
+  $('toastT').textContent = msg;
+  u.hidden = !undo;
+  u.onclick = () => { t.classList.remove('show'); clearTimeout(toastTimer); u.onclick = null; if (undo) undo(); };
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), undo ? 6000 : 2500);
+}
+
+// Save prices for several items in one go; the note offers Undo (puts the old values back).
+function sendRows(items, ok, fail) {
+  google.script.run
+    .withSuccessHandler((res) => {
+      items.forEach((it) => {
+        const r = ROWS.find((x) => x.key === it.key), v = res && res[it.key];
+        if (!r || !v) return;
+        r.asked = v.asked; r.sold = v.sold; r.dateSold = v.dateSold || null; r.badSold = null;
+        if ('askedSince' in v) r.askedSince = v.askedSince;
+      });
+      rerender();
+      if (ok) ok();
+    })
+    .withFailureHandler((e) => { if (fail) fail(e); alert('Not saved: ' + e.message); })
+    .saveMany(KEY, items);
+}
+function saveRows(changes, label, fail) {
+  const before = changes.map(({ r }) => ({ key: r.key, asked: r.asked, sold: r.sold, dateSold: r.dateSold || '', askedSince: r.askedSince || '' }));
+  sendRows(changes.map((c) => ({ key: c.r.key, asked: c.asked, sold: c.sold, dateSold: c.dateSold || '' })),
+    () => toast('Saved · ' + label, () => sendRows(before, () => toast('Undone'))), fail);
+}
+function sendPlaces(list, ok, fail) {
+  google.script.run
+    .withSuccessHandler(() => {
+      list.forEach((p) => { if (p.group || p.spot) PLACES[p.key] = { group: p.group, spot: p.spot }; else delete PLACES[p.key]; });
+      ROWS.forEach(place);
+      rerender();
+      if (ok) ok();
+    })
+    .withFailureHandler((e) => { if (fail) fail(e); alert('Not saved: ' + e.message); })
+    .savePlaces(KEY, list);
+}
+
+// ---- Select several items
+function setSelect(on) {
+  SELECT = on;
+  if (!on) SEL.clear();
+  document.body.classList.toggle('selecting', on);
+  const b = $('selBtn');
+  if (b) { b.textContent = on ? 'Done' : 'Select'; b.classList.toggle('on-sel', on); }
+  drawTable(); updSelbar();
+}
+function toggleSel(tr) {
+  const k = tr.dataset.k;
+  if (SEL.has(k)) SEL.delete(k); else SEL.add(k);
+  drawTable(); updSelbar();
+}
+function updSelbar() {
+  const sel = ROWS.filter((r) => SEL.has(r.key));
+  $('selN').textContent = sel.length + ' selected';
+  $('selSold').disabled = !sel.some((r) => r.sold == null);
+  $('selMove').disabled = !sel.length;
+}
+$('selX').onclick = () => setSelect(false);
+
+let BULK_APPLY = null;
+function openBulk(title, meta, body, apply) {
+  $('bTitle').textContent = title; $('bMeta').textContent = meta; $('bBody').innerHTML = body;
+  BULK_APPLY = apply;
+  $('bApply').disabled = false; $('bApply').textContent = 'Save';
+  $('veil4').classList.add('open');
+}
+const closeBulk = () => $('veil4').classList.remove('open');
+$('bCancel').onclick = closeBulk;
+$('veil4').onclick = (e) => { if (e.target.id === 'veil4') closeBulk(); };
+$('bApply').onclick = () => { if (BULK_APPLY) BULK_APPLY(); };
+
+// One total price split between items: by their asking prices if all have one, else by what each cost.
+function splitTotal(total, items) {
+  const byAsked = items.every((r) => r.asked > 0);
+  const w = items.map((r) => (byAsked ? r.asked : r.total));
+  const sum = w.reduce((a, b) => a + b, 0) || 1;
+  const cents = Math.round(total * 100);
+  const out = w.map((x) => Math.floor((cents * x) / sum));
+  out[out.length - 1] += cents - out.reduce((a, b) => a + b, 0);
+  return { byAsked, shares: out.map((c) => c / 100) };
+}
+$('selSold').onclick = () => {
+  const items = ROWS.filter((r) => SEL.has(r.key) && r.sold == null);
+  if (!items.length) return;
+  const skipped = SEL.size - items.length;
+  const by = splitTotal(1, items).byAsked;
+  openBulk(`Sold ${items.length} item${items.length === 1 ? '' : 's'}`,
+    `Type what you got for all of them together. It's split ${by ? 'by their asking prices' : 'by what each cost you'}.` + (skipped ? ` ${skipped} already sold item${skipped === 1 ? ' is' : 's are'} left as ${skipped === 1 ? 'it is' : 'they are'}.` : ''),
+    `<div class="fields bulkf"><div><label for="bTotal">Total price</label><input id="bTotal" inputmode="decimal" placeholder="0.00"></div>
+      <div><label for="bDate">Date sold</label><input id="bDate" type="date" value="${new Date().toLocaleDateString('en-CA')}"></div></div>
+      <div class="preview" id="bProfit"></div><div class="split" id="bSplit"></div>`,
+    () => {
+      const total = num($('bTotal').value.trim());
+      if (total == null || total < 0) { alert('Type the total as a number, like 60 or 45.50'); return; }
+      const { shares } = splitTotal(total, items);
+      $('bApply').disabled = true; $('bApply').textContent = 'Saving…';
+      saveRows(items.map((r, i) => ({ r, asked: r.asked, sold: shares[i], dateSold: $('bDate').value })),
+        `${items.length} item${items.length === 1 ? '' : 's'} sold`, () => { $('bApply').disabled = false; $('bApply').textContent = 'Save'; });
+      closeBulk(); setSelect(false);
+    });
+  const show = () => {
+    const total = num($('bTotal').value.trim());
+    const { shares } = splitTotal(total || 0, items);
+    const cost = items.reduce((a, r) => a + r.total, 0);
+    $('bSplit').innerHTML = items.map((r, i) => `<div><span>${esc(r.item)}</span><b>${total == null ? '—' : money(shares[i])}</b></div>`).join('');
+    $('bProfit').innerHTML = total == null ? `Cost of these: ${money(cost)}` : `Profit on these: <b class="${total - cost >= 0 ? 'pos' : 'neg'}">${total - cost >= 0 ? '+' : ''}${money(total - cost)}</b>`;
+  };
+  $('bTotal').oninput = show; show();
+  setTimeout(() => $('bTotal').focus(), 50);
+};
+$('selMove').onclick = () => {
+  const items = ROWS.filter((r) => SEL.has(r.key));
+  if (!items.length) return;
+  openBulk(`Move ${items.length} item${items.length === 1 ? '' : 's'}`, 'Pick a new group, a shelf spot, or both.',
+    `<div class="fields bulkf"><div><label for="bGroup">Group</label><select id="bGroup"><option value="__keep">Keep as is</option><option value="">Automatic</option>${GROUPS.map((g) => `<option value="${esc(g)}">${esc(g)}</option>`).join('')}</select></div>
+      <div><label for="bSpot">Spot</label><select id="bSpot"><option value="__keep">Keep as is</option><option value="">Group's shelf</option>${SPOTS.map((s) => `<option value="${s}">${s === 'A0' ? 'A0 (unsorted)' : s}</option>`).join('')}</select></div></div>`,
+    () => {
+      const g = $('bGroup').value, sp = $('bSpot').value;
+      if (g === '__keep' && sp === '__keep') { closeBulk(); return; }
+      const before = items.map((r) => { const p = PLACES[r.key] || {}; return { key: r.key, item: r.item, group: p.group || '', spot: p.spot || '' }; });
+      const list = before.map((b) => ({ key: b.key, item: b.item, group: g === '__keep' ? b.group : g, spot: sp === '__keep' ? b.spot : sp }));
+      $('bApply').disabled = true; $('bApply').textContent = 'Saving…';
+      sendPlaces(list, () => {
+        closeBulk(); setSelect(false);
+        toast(`Moved ${items.length} item${items.length === 1 ? '' : 's'}`, () => sendPlaces(before, () => toast('Undone')));
+      }, () => { $('bApply').disabled = false; $('bApply').textContent = 'Save'; });
+    });
 };
 
-const totop = document.getElementById('totop');
-window.addEventListener('scroll', () => totop.classList.toggle('show', window.scrollY > 500), { passive: true });
-totop.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+// ---- Break-even: how many more sales until total profit reaches $0, and when at the recent pace.
+function breakEven(profit) {
+  if (profit >= 0) return null;
+  const deficit = -profit;
+  const cut = new Date(Date.now() - 56 * 864e5).toLocaleDateString('en-CA');
+  const sold = ROWS.filter((r) => r.sold != null);
+  const recent = sold.filter((r) => r.dateSold && r.dateSold >= cut);
+  const basis = recent.length >= 5 ? recent : sold;
+  if (!basis.length) return null;
+  const avg = basis.reduce((a, r) => a + r.sold, 0) / basis.length;
+  const n = Math.ceil(deficit / avg);
+  const earned8 = recent.reduce((a, r) => a + r.sold, 0);
+  const spent8 = ROWS.filter((r) => r.date >= cut).reduce((a, r) => a + r.total, 0);
+  const net = (earned8 - spent8) / 8; // per week
+  const day = (weeks) => { const d = new Date(Date.now() + weeks * 7 * 864e5); return d.toLocaleDateString('en-CA', d.getFullYear() === new Date().getFullYear() ? { month: 'short', day: 'numeric' } : { month: 'short', year: 'numeric' }); };
+  const perWeek = recent.length / 8;
+  const line = `≈ ${n} more sale${n === 1 ? '' : 's'} to break even · ` + (net > 0 ? 'around ' + day(deficit / net) : 'buying faster than selling lately');
+  const detail = `<b>Break-even</b> (total profit reaches $0). Last 8 weeks: ${recent.length} sales averaging ${money0(recent.length ? earned8 / recent.length : avg)}, earned ${money0(earned8)}, spent ${money0(spent8)} on new items. ` +
+    `It takes about ${n} more sales at ${money0(avg)} each. ` +
+    (net > 0 ? `At that pace (buying included) you reach $0 around ${day(deficit / net)}. ` : `Lately you spent more than you earned, so there's no date yet. `) +
+    (perWeek > 0 ? `If you stopped buying, it would be around ${day(n / perWeek)}. ` : '') +
+    `Sold dates entered from memory make this rough for now; it gets better as real sales come in.`;
+  return { line, detail };
+}
+
+// ---- Max bid
+const bidMode = () => ls('ms-bidmode', 'mine');
+const bidTarget = () => Number(ls('ms-bidt', '50'));
+const costOf = (bid) => (bid * 1.18 + 2.5) * 1.12;
+const maxBidFor = (sale, target) => Math.floor(((sale / (1 + target / 100)) / 1.12 - 2.5) / 1.18);
+const daysToSell = (r) => (r.dateSold && r.date ? Math.max(0, Math.round((new Date(r.dateSold + 'T12:00:00') - new Date(r.date + 'T12:00:00')) / 864e5)) : null);
+const STOPW = new Set(['the', 'and', 'for', 'with', 'of', 'in', 'to', 'an', 'set', 'pack', 'pc', 'pcs', 'piece', 'new', 'x', 'size', 'color', 'colour', 'inch', 'in', 'cm', 'by']);
+let DF = null;
+function similarItems(q) {
+  ROWS.forEach((r) => { if (!r.iw) r.iw = [...new Set(searchWords(r.item))]; });
+  if (!DF || DF.n !== ROWS.length) { const df = {}; ROWS.forEach((r) => r.iw.forEach((w) => { df[w] = (df[w] || 0) + 1; })); DF = { n: ROWS.length, df }; }
+  const toks = [...new Set(searchWords(q))].filter((t) => t.length > 1 && !STOPW.has(t));
+  if (!toks.length) return [];
+  const wt = (t) => Math.log((DF.n + 1) / ((DF.df[t] || 0) + 1)) + 0.5; // rare words count more
+  const total = toks.reduce((a, t) => a + wt(t), 0);
+  const g = RULE_GROUP[kindOf_(q)] || FALLBACK;
+  return ROWS.map((r) => {
+    const hit = toks.reduce((a, t) => a + (r.iw.some((x) => x === t || (t.length >= 4 && x.startsWith(t)) || (x.length >= 4 && t.startsWith(x))) ? wt(t) : 0), 0);
+    return { r, s: hit / total + (r.group === g && g !== FALLBACK ? 0.1 : 0) };
+  }).filter((x) => x.s >= 0.5).sort((a, b) => b.s - a.s);
+}
+function groupFacts(g) {
+  const sold = ROWS.filter((r) => r.group === g && r.sold != null);
+  const rr = sold.filter((r) => r.retail > 0).map((r) => r.sold / r.retail);
+  const days = sold.map(daysToSell).filter((d) => d != null);
+  return { days: median(days), ratio: median(sold.filter((r) => r.total > 0).map((r) => r.sold / r.total)), retailRatio: rr.length >= 3 ? median(rr) : null, nRetail: rr.length };
+}
+function bidInputs() {
+  const q = BIDQ.trim();
+  const retail = num(BIDR.replace(/[$,\s]/g, ''));
+  const sim = q ? similarItems(q) : [];
+  const g = RULE_GROUP[kindOf_(q)] || FALLBACK;
+  return { q, retail, g, gf: groupFacts(g), soldSim: sim.filter((x) => x.r.sold != null).slice(0, 8).map((x) => x.r), stockSim: sim.filter((x) => x.r.sold == null).map((x) => x.r), aiKey: q.toLowerCase() + '|' + (retail || '') };
+}
+function bidBig(sale, sure, label) {
+  const T = bidTarget(), bid = maxBidFor(sale, T);
+  const cls = sure ? 'ok' : 'guess';
+  if (bid < 1) return `<div class="bidbig"><span class="lbl">Max bid</span><span class="big ${sure ? '' : 'guess'}">Skip</span><span class="src ${cls}">${label}</span></div>
+    <div class="bidline">Sells for ≈ <b>${money0(sale)}</b>: even a $1 bid can't make ${T === 100 ? '×2' : '+' + T + '%'}.</div>`;
+  const cost = costOf(bid);
+  return `<div class="bidbig"><span class="lbl">Max bid</span><span class="big ${sure ? '' : 'guess'}">${money0(bid)}</span><span class="src ${cls}">${label}</span></div>
+    <div class="bidline">You pay ≈ <b>${money0(cost)}</b> with fees and tax · sells for ≈ <b>${money0(sale)}</b> · profit ≈ <b>${money0(sale - cost)}</b></div>`;
+}
+function drawBid() {
+  const out = $('bidOut');
+  if (!out) return;
+  const b = bidInputs();
+  if (!b.q) { out.innerHTML = ''; return; }
+  const old = b.stockSim.filter((r) => r.age >= 60).length;
+  const stockLine = b.stockSim.length ? `<div class="bidline">You already have <b>${b.stockSim.length}</b> similar in stock${old ? ` (${old} for 60+ days)` : ''} · <a id="bidSee">See ›</a></div>` : '';
+  let html;
+  if (bidMode() === 'mine') {
+    let sale = null, sure = false, basis = '';
+    if (b.soldSim.length >= 2) { sale = median(b.soldSim.map((r) => r.sold)); sure = b.soldSim.length >= 3; basis = `Middle price of ${b.soldSim.length} similar items you sold`; }
+    else if (b.retail && b.gf.retailRatio) { sale = b.retail * b.gf.retailRatio; basis = `Retail × ${Math.round(b.gf.retailRatio * 100)}%: what ${esc(b.g)} items usually sell for compared to retail (${b.gf.nRetail} sales)`; }
+    else if (b.soldSim.length === 1) { sale = b.soldSim[0].sold; basis = 'Only 1 similar item sold, so this is rough'; }
+    const days = median(b.soldSim.map(daysToSell).filter((d) => d != null));
+    html = sale == null
+      ? `<div class="bidline" style="margin-top:14px">You haven't sold anything like this yet. Try <a id="bidToAi">AI</a>${b.retail ? '' : ' or add the retail price'}.</div>`
+      : bidBig(sale, sure, sure ? '✓ Your sales' : '≈ Rough') +
+        `<div class="bidline">${basis}${days != null ? ` · they sold in about <b>${Math.round(days)} days</b>` : b.gf.days != null ? ` · ${esc(b.g)} usually sells in about ${Math.round(b.gf.days)} days` : ''}</div>`;
+    html += stockLine;
+    if (b.soldSim.length) html += '<div class="sims">' + b.soldSim.slice(0, 5).map((r) => { const d = daysToSell(r); return `<div class="sim" data-k="${esc(r.key)}"><span class="iname">${esc(r.item)}</span><span class="num">${money0(r.total)} → ${money0(r.sold)}${d != null ? ' · ' + d + 'd' : ''}</span></div>`; }).join('') + '</div>';
+  } else {
+    const a = BID_AI[b.aiKey];
+    if (!a) html = `<div class="more-row" style="justify-content:flex-start;margin-top:14px"><button class="chip" id="bidAsk">Ask AI</button></div>`;
+    else if (a.wait) html = '<div class="bidline" style="margin-top:14px">Asking AI…</div>';
+    else if (a.error) html = `<div class="bidline" style="margin-top:14px"><span class="neg">${esc(a.error)}</span> · <a id="bidAsk">Try again</a></div>`;
+    else html = (a.resale ? bidBig(a.resale, false, '≈ AI guess') : '') +
+      `<div class="bidline">AI: sells for ≈ <b>${money0(a.resale)}</b>${a.low && a.high ? ` (${money0(a.low)}–${money0(a.high)})` : ''}${a.days ? ` in about <b>${a.days} days</b>` : ''} · ${esc(a.demand || '?')} demand${a.retail && !b.retail ? ` · new ~${money0(a.retail)}` : ''}</div>` +
+      (a.note ? `<div class="bidline">${esc(a.note)}</div>` : '');
+    html += stockLine;
+  }
+  out.innerHTML = html;
+  const see = $('bidSee');
+  if (see) see.onclick = () => {
+    FILTER = 'stock'; SORT = 'old'; GROUP = 'all'; QUERY = BIDQ.trim(); SHOWN = baseShown();
+    setClosed('items', false); render();
+    const box = document.querySelector('[data-sec="items"]'); if (box) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  const toAi = $('bidToAi');
+  if (toAi) toAi.onclick = () => setBidMode('ai');
+  const ask = $('bidAsk');
+  if (ask) ask.onclick = askBidAI;
+  out.querySelectorAll('.sim').forEach((x) => x.onclick = () => openEdit(x.dataset.k));
+}
+function setBidMode(m) {
+  lsSet('ms-bidmode', m);
+  document.querySelectorAll('#bidMode button').forEach((x) => x.classList.toggle('on', x.dataset.m === m));
+  drawBid();
+}
+function askBidAI() {
+  const b = bidInputs();
+  if (!b.q) return;
+  BID_AI[b.aiKey] = { wait: true }; drawBid();
+  google.script.run
+    .withSuccessHandler((a) => { BID_AI[b.aiKey] = a || { error: 'No answer' }; drawBid(); })
+    .withFailureHandler((e) => { BID_AI[b.aiKey] = { error: e.message }; drawBid(); })
+    .bidAdvice(KEY, { item: b.q, retail: b.retail, group: b.g, groupDays: b.gf.days, groupRatio: b.gf.ratio,
+      similar: b.soldSim.map((r) => ({ item: r.item, cost: Math.round(r.total * 100) / 100, sold: r.sold, days: daysToSell(r) })) });
+}
+function wireBid() {
+  const q = $('bidQ'), r = $('bidR'), box = $('bidBox');
+  if (!q) return;
+  let t;
+  q.oninput = () => { BIDQ = q.value; box.classList.toggle('has', !!BIDQ); clearTimeout(t); t = setTimeout(drawBid, 200); };
+  r.oninput = () => { BIDR = r.value; clearTimeout(t); t = setTimeout(drawBid, 200); };
+  $('bidX').onclick = () => { q.value = ''; q.oninput(); q.focus(); };
+  q.onkeydown = (e) => { if (e.key === 'Enter') { q.blur(); if (bidMode() === 'ai') askBidAI(); } if (e.key === 'Escape') { q.value = ''; q.oninput(); } };
+  document.querySelectorAll('#bidMode button').forEach((x) => x.onclick = () => setBidMode(x.dataset.m));
+  document.querySelectorAll('#bidT button').forEach((x) => x.onclick = () => {
+    lsSet('ms-bidt', x.dataset.t);
+    document.querySelectorAll('#bidT button').forEach((y) => y.classList.toggle('on', y === x));
+    drawBid();
+  });
+  drawBid();
+}
+
+// ---- Problems: red "!" bottom left while anything is unresolved; tap for the list.
+function dataProblems() {
+  const out = [], today = new Date().toLocaleDateString('en-CA');
+  const short = (r) => r.item.length > 46 ? r.item.slice(0, 46) + '…' : r.item;
+  ROWS.forEach((r) => {
+    if (r.badSold) out.push({ id: 'd:' + r.key, title: 'Wrong date sold', detail: `${short(r)} · ${fmtDate(r.badSold)}`, fix: 'item', key: r.key, field: 'dateSold' });
+    else if (r.dateSold && r.date && r.dateSold < r.date) out.push({ id: 'b:' + r.key, title: 'Sold before it was bought', detail: `${short(r)} · bought ${fmtDate(r.date)}, sold ${fmtDate(r.dateSold)}`, fix: 'item', key: r.key, field: 'dateSold' });
+    else if (r.dateSold && r.dateSold > today) out.push({ id: 'f:' + r.key, title: 'Date sold is in the future', detail: `${short(r)} · ${fmtDate(r.dateSold)}`, fix: 'item', key: r.key, field: 'dateSold' });
+    if ((r.sold != null && r.sold < 0) || (r.asked != null && r.asked < 0)) out.push({ id: 'n:' + r.key, title: 'Negative price', detail: short(r), fix: 'item', key: r.key, field: r.sold < 0 ? 'sold' : 'asked' });
+  });
+  const nodate = ROWS.filter((r) => r.sold != null && !r.dateSold && !r.badSold);
+  if (nodate.length) out.push({ id: 'nodate', title: `${nodate.length} sold item${nodate.length === 1 ? ' has' : 's have'} no date sold`, detail: 'Needed for weekly earnings and the break-even date.', fix: 'list', keys: nodate.map((r) => r.key), label: 'No date sold' });
+  return out;
+}
+const allProblems = () => SRV_PROBLEMS.concat(dataProblems());
+function updBang() {
+  $('bang').classList.toggle('show', allProblems().length > 0);
+  if ($('veil5').classList.contains('open')) drawProblems();
+}
+const FIX_SENT = {}; // fixes already started (button shows "Sent")
+function drawProblems() {
+  const list = allProblems();
+  $('pMeta').textContent = list.length ? `${list.length} unresolved · as of ${new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}` : 'Nothing unresolved right now.';
+  $('pBody').innerHTML = list.map((p, i) => `<div class="prob"><div class="pn">${i + 1}.</div>
+      <div class="pt"><b>${esc(p.title)}</b><div class="pd">${esc(p.detail || '')}</div>${FIX_SENT[p.id] ? `<div class="note2">${esc(FIX_SENT[p.id])}</div>` : ''}</div>
+      <button class="chip" data-i="${i}" ${FIX_SENT[p.id] && p.fix !== 'claude' ? 'disabled' : ''}>Fix</button></div>`).join('');
+  $('pBody').querySelectorAll('[data-i]').forEach((b) => b.onclick = () => fixIt(list[Number(b.dataset.i)], b));
+}
+function openProblems() {
+  $('veil5').querySelector('.sheet').classList.remove('info-open');
+  drawProblems();
+  $('veil5').querySelector('.sheet').scrollTop = 0;
+  $('veil5').classList.add('open');
+}
+const closeProblems = () => $('veil5').classList.remove('open');
+$('bang').onclick = openProblems;
+$('pClose').onclick = closeProblems;
+$('veil5').onclick = (e) => { if (e.target.id === 'veil5') closeProblems(); };
+function fixIt(p, btn) {
+  if (p.fix === 'item') {
+    closeProblems();
+    openEdit(p.key);
+    const el = $({ dateSold: 'eDate', sold: 'eSold', asked: 'eAsked' }[p.field] || 'eDate');
+    el.classList.add('need');
+    el.scrollIntoView({ block: 'center' });
+    return;
+  }
+  if (p.fix === 'list') {
+    closeProblems();
+    FILTER = 'keys'; KEYSET = new Set(p.keys); KEYLABEL = p.label; QUERY = ''; SORT = 'new'; GROUP = 'all'; SHOWN = 60;
+    setClosed('items', false); render();
+    const box = document.querySelector('[data-sec="items"]'); if (box) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
+  if (p.fix === 'claude') {
+    const msg = `MegaSaver problem (from the dashboard, ${new Date().toLocaleString('en-CA', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}):\n` +
+      `${p.title}: ${p.detail || ''}\nProblem id: ${p.id}\n\nRead MegaSaver/PROJECT_NOTES.md first. Fix it, then update the notes.`;
+    navigator.clipboard.writeText(msg).then(() => {
+      FIX_SENT[p.id] = 'Copied. Paste it into Claude Code (MegaSaver folder).';
+      drawProblems();
+    }, () => alert(msg));
+    return;
+  }
+  // retry / checked / run / mac: done by the server.
+  btn.disabled = true; btn.textContent = '…';
+  google.script.run
+    .withSuccessHandler((res) => {
+      const msg = (res && res.message) || 'Done.';
+      if (p.fix === 'retry' || p.fix === 'checked') SRV_PROBLEMS = SRV_PROBLEMS.filter((x) => x.id !== p.id);
+      else FIX_SENT[p.id] = msg;
+      if (p.fix === 'mac') PRICE_CHECK.requested = true;
+      updBang(); drawProblems(); toast(msg);
+    })
+    .withFailureHandler((e) => { btn.disabled = false; btn.textContent = 'Fix'; alert('Not fixed: ' + e.message); })
+    .fixProblem(KEY, p.id);
+}
+
+// ---- Back to top: inside an open sheet scrolls the sheet; deep in the Items list goes back
+// to its search bar first (tap again for the very top).
+const totop = $('totop');
+const openSheetEl = () => document.querySelector('.veil.open .sheet');
+function updTop() {
+  const sh = openSheetEl();
+  $('bang').classList.toggle('hidden', !!sh);
+  totop.classList.toggle('insheet', !!sh);
+  totop.classList.toggle('show', sh ? sh.scrollTop > 300 : window.scrollY > 500);
+}
+window.addEventListener('scroll', updTop, { passive: true });
+document.addEventListener('scroll', updTop, { passive: true, capture: true });
+document.querySelectorAll('.veil').forEach((v) => new MutationObserver(updTop).observe(v, { attributes: true, attributeFilter: ['class'] }));
+totop.onclick = () => {
+  const sh = openSheetEl();
+  if (sh) { sh.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  const tb = document.querySelector('[data-sec="items"]:not(.collapsed) .toolbar');
+  const box = tb && tb.closest('[data-sec]');
+  if (tb && tb.getBoundingClientRect().top < -10 && box.getBoundingClientRect().bottom > window.innerHeight / 2) {
+    window.scrollTo({ top: window.scrollY + tb.getBoundingClientRect().top - 12, behavior: 'smooth' });
+  } else window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+
+// ---- Pull down at the top of the page to refresh.
+(function () {
+  const ind = $('ptr');
+  let y0 = null, d = 0;
+  const reset = () => { ind.style.transition = 'transform .2s'; ind.style.transform = ''; ind.classList.remove('ready'); setTimeout(() => { ind.style.transition = ''; }, 220); };
+  window.addEventListener('touchstart', (e) => { y0 = window.scrollY <= 0 && !anySheetOpen() && ROWS.length && e.touches.length === 1 ? e.touches[0].clientY : null; d = 0; }, { passive: true });
+  window.addEventListener('touchmove', (e) => {
+    if (y0 == null) return;
+    d = e.touches[0].clientY - y0;
+    if (d <= 0 || window.scrollY > 0) { d = 0; ind.style.transform = ''; return; }
+    ind.style.transform = `translate(-50%, ${-60 + Math.min(d, 150) * 0.55}px)`;
+    ind.classList.toggle('ready', d > 110);
+    ind.textContent = d > 110 ? '↻ Release to refresh' : '↓ Pull to refresh';
+  }, { passive: true });
+  window.addEventListener('touchend', () => { if (y0 == null) return; if (d > 110) refreshNow(); y0 = null; d = 0; reset(); }, { passive: true });
+})();
 document.getElementById('eRemove').onclick = () => {
   if (!confirm('Remove this item?\n\n' + EDIT.item + '\n\nIt moves to the "Removed" tab in the Sheet and no longer counts in any totals.')) return;
   const btn = document.getElementById('eRemove');
