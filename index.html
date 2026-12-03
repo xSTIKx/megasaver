@@ -4,21 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>MegaSaver</title>
-<meta name="theme-color" content="#111111">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="MegaSaver">
-<link rel="apple-touch-icon" href="icon-180.png">
-<link rel="icon" type="image/png" href="icon-180.png">
-<style>
-  html { background: #111111; }
-  /* Header a bit lower, clear of the clock / battery. */
-  body { padding-top: calc(48px + env(safe-area-inset-top)); }
-  @media (max-width: 640px) { body { padding-top: calc(44px + env(safe-area-inset-top)); } }
-  /* Solid strip behind the clock / battery: what scrolls under it is hidden cleanly instead of showing blurred. */
-  .sbar { position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: #111111; z-index: 9; pointer-events: none; }
-</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -313,9 +298,22 @@
   button, .chip, .kpi, .shelf, .sec-head, .more-row, .gchip, a { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   @media (pointer: coarse) { input.search, .lvl select, .bulkf select { font-size: 16px; } }
 </style>
+<meta name="theme-color" content="#111111">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MegaSaver">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
+<style>
+  html { background: #111111; }
+  /* Header a bit lower, clear of the clock / battery. */
+  body { padding-top: calc(24px + env(safe-area-inset-top)); }
+  @media (max-width: 640px) { body { padding-top: calc(10px + env(safe-area-inset-top)); } }
+  /* Behind the clock / battery iOS blurs what scrolls under it: Roman likes that, so no solid strip there. */
+</style>
 </head>
 <body data-k="">
-<div class="sbar"></div>
 <header>
   <div>
     <h1>Mega<em>Saver</em></h1>
@@ -389,7 +387,7 @@
 
 <script>
 (function () {
-  const BUILD = '20261203145552';
+  const BUILD = '20261203150629';
   async function check() {
     try {
       const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
@@ -478,7 +476,7 @@ let PRICE_CHECK = {};
 let GROUP_SPOTS = {};
 let ASKED_SINCE = {};   // key -> day the asking price was set in the app
 let SRV_PROBLEMS = [];  // problems found by the server (emails, Sheet values, things that stopped)
-let KEYSET = null, KEYLABEL = ''; // Items filter "keys": a fixed list of items (from a problem)
+let KEYSET = null, KEYLABEL = '', KEYTEST = null; // Items filter "keys": items from a problem that still have it
 let SELECT = false;     // "Select" mode in Items
 const SEL = new Set();  // selected item keys
 let OLDV = 'age';       // Old stock: by age / price drops
@@ -720,7 +718,7 @@ function render() {
       <div class="toolbar">
         <div class="chips" id="chips">
           ${[['all', 'All'], ['stock', 'In stock'], ['listed', 'Listed'], ['sold', 'Sold'], ['old', '60+ days']].map(([k, l]) => `<button class="chip ${FILTER === k ? 'on' : ''}" data-f="${k}">${l}<span class="n">${counts[k]}</span></button>`).join('')}
-          ${FILTER === 'keys' && KEYSET ? `<button class="chip on" data-f="all" aria-label="Stop showing these">${esc(KEYLABEL)}<span class="n">${ROWS.filter((r) => KEYSET.has(r.key)).length}</span> ×</button>` : ''}
+          ${FILTER === 'keys' && KEYSET ? `<button class="chip on" data-f="all" aria-label="Stop showing these">${esc(KEYLABEL)}<span class="n">${ROWS.filter(matchFilter).length}</span> ×</button>` : ''}
         </div>
         <span class="sbox ${QUERY ? 'has' : ''}" id="sbox"><input class="search" id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search: any words, any order" value="${esc(QUERY)}"><button class="sx" id="qx" aria-label="Clear search">×</button></span>
         <select class="sort" id="grp" aria-label="Group">
@@ -843,7 +841,7 @@ function render() {
 
 function matchFilter(r) {
   if (FILTER === 'all') return true;
-  if (FILTER === 'keys') return !!KEYSET && KEYSET.has(r.key);
+  if (FILTER === 'keys') return !!KEYSET && KEYSET.has(r.key) && (!KEYTEST || KEYTEST(r)); // fixed ones drop off right away
   if (FILTER === 'stock') return r.sold == null;          // everything not sold yet (incl. listed)
   if (FILTER === 'listed') return r.sold == null && r.asked != null;
   if (FILTER === 'old') return r.sold == null && r.age >= 60;
@@ -1757,7 +1755,7 @@ function dataProblems() {
     if ((r.sold != null && r.sold < 0) || (r.asked != null && r.asked < 0)) out.push({ id: 'n:' + r.key, title: 'Negative price', detail: short(r), fix: 'item', key: r.key, field: r.sold < 0 ? 'sold' : 'asked' });
   });
   const nodate = ROWS.filter((r) => r.sold != null && !r.dateSold && !r.badSold);
-  if (nodate.length) out.push({ id: 'nodate', title: `${nodate.length} sold item${nodate.length === 1 ? ' has' : 's have'} no date sold`, detail: 'Needed for weekly earnings and the break-even date.', fix: 'list', keys: nodate.map((r) => r.key), label: 'No date sold' });
+  if (nodate.length) out.push({ id: 'nodate', title: `${nodate.length} sold item${nodate.length === 1 ? ' has' : 's have'} no date sold`, detail: 'Needed for weekly earnings and the break-even date.', fix: 'list', keys: nodate.map((r) => r.key), label: 'No date sold', test: (r) => r.sold != null && !r.dateSold });
   return out;
 }
 const allProblems = () => SRV_PROBLEMS.concat(dataProblems());
@@ -1795,7 +1793,7 @@ function fixIt(p, btn) {
   }
   if (p.fix === 'list') {
     closeProblems();
-    FILTER = 'keys'; KEYSET = new Set(p.keys); KEYLABEL = p.label; QUERY = ''; SORT = 'new'; GROUP = 'all'; SHOWN = 60;
+    FILTER = 'keys'; KEYSET = new Set(p.keys); KEYLABEL = p.label; KEYTEST = p.test || null; QUERY = ''; SORT = 'new'; GROUP = 'all'; SHOWN = 60;
     setClosed('items', false); render();
     const box = document.querySelector('[data-sec="items"]'); if (box) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
     return;
