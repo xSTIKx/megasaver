@@ -13,8 +13,11 @@
 <link rel="icon" type="image/png" href="icon-180.png">
 <style>
   html { background: #111111; }
-  body { padding-top: calc(28px + env(safe-area-inset-top)); }
-  @media (max-width: 640px) { body { padding-top: calc(20px + env(safe-area-inset-top)); } }
+  /* Header a bit lower, clear of the clock / battery. */
+  body { padding-top: calc(48px + env(safe-area-inset-top)); }
+  @media (max-width: 640px) { body { padding-top: calc(44px + env(safe-area-inset-top)); } }
+  /* Solid strip behind the clock / battery: what scrolls under it is hidden cleanly instead of showing blurred. */
+  .sbar { position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: #111111; z-index: 9; pointer-events: none; }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -237,7 +240,7 @@
   .toast button[hidden] { display: none; }
   body.selecting .toast { bottom: calc(76px + env(safe-area-inset-bottom)); }
   /* pull to refresh */
-  .ptr { position: fixed; left: 50%; top: calc(8px + env(safe-area-inset-top)); transform: translate(-50%, -60px); z-index: 4; font-size: 12px; color: var(--muted); background: var(--panel-2); border: 1px solid var(--line); border-radius: 99px; padding: 5px 13px; pointer-events: none; }
+  .ptr { position: fixed; left: 50%; top: calc(8px + env(safe-area-inset-top)); z-index: 10; transform: translate(-50%, -60px); font-size: 12px; color: var(--muted); background: var(--panel-2); border: 1px solid var(--line); border-radius: 99px; padding: 5px 13px; pointer-events: none; }
   .ptr.ready { color: var(--gold); border-color: var(--line-strong); }
   #sub { cursor: pointer; }
   #sub .rf { color: var(--gold); margin-left: 4px; }
@@ -312,6 +315,7 @@
 </style>
 </head>
 <body data-k="">
+<div class="sbar"></div>
 <header>
   <div>
     <h1>Mega<em>Saver</em></h1>
@@ -385,7 +389,7 @@
 
 <script>
 (function () {
-  const BUILD = '20261203143917';
+  const BUILD = '20261203145552';
   async function check() {
     try {
       const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
@@ -1845,6 +1849,7 @@ totop.onclick = () => {
 // ---- Pull down at the top of the page to refresh.
 (function () {
   const ind = $('ptr');
+  const PULL = 190; // px of pulling needed
   let y0 = null, d = 0;
   const reset = () => { ind.style.transition = 'transform .2s'; ind.style.transform = ''; ind.classList.remove('ready'); setTimeout(() => { ind.style.transition = ''; }, 220); };
   window.addEventListener('touchstart', (e) => { y0 = window.scrollY <= 0 && !anySheetOpen() && ROWS.length && e.touches.length === 1 ? e.touches[0].clientY : null; d = 0; }, { passive: true });
@@ -1852,11 +1857,12 @@ totop.onclick = () => {
     if (y0 == null) return;
     d = e.touches[0].clientY - y0;
     if (d <= 0 || window.scrollY > 0) { d = 0; ind.style.transform = ''; return; }
-    ind.style.transform = `translate(-50%, ${-60 + Math.min(d, 150) * 0.55}px)`;
-    ind.classList.toggle('ready', d > 110);
-    ind.textContent = d > 110 ? '↻ Release to refresh' : '↓ Pull to refresh';
+    // A small pull (to look at the header) does nothing; only a long, deliberate pull refreshes.
+    ind.style.transform = d < 60 ? '' : `translate(-50%, ${-60 + Math.min(d - 60, 160) * 0.5}px)`;
+    ind.classList.toggle('ready', d > PULL);
+    ind.textContent = d > PULL ? '↻ Release to refresh' : '↓ Pull more to refresh';
   }, { passive: true });
-  window.addEventListener('touchend', () => { if (y0 == null) return; if (d > 110) refreshNow(); y0 = null; d = 0; reset(); }, { passive: true });
+  window.addEventListener('touchend', () => { if (y0 == null) return; if (d > PULL) refreshNow(); y0 = null; d = 0; reset(); }, { passive: true });
 })();
 document.getElementById('eRemove').onclick = () => {
   if (!confirm('Remove this item?\n\n' + EDIT.item + '\n\nIt moves to the "Removed" tab in the Sheet and no longer counts in any totals.')) return;
