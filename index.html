@@ -158,7 +158,15 @@
   .lst-tags { display: flex; flex-wrap: wrap; gap: 6px; }
   .lst-tags .chip { padding: 4px 10px; font-size: 12.5px; }
   .lst-tags .chip.done { opacity: .45; }
-  .lst-fb { font-size: 12px; color: var(--muted); margin-top: 6px; } .lst-fb.neg { color: var(--red); }
+  .lst-fb { font-size: 12px; color: var(--muted); } .lst-fb.neg { color: var(--red); }
+  .fbf { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 4px; margin-right: 6px; vertical-align: 1px;
+    font: 800 11px/1 -apple-system, Helvetica, Arial, sans-serif; color: #111; background: var(--muted); border: 0; padding: 0; }
+  .fbf.d { background: var(--green); } .fbf.p { background: var(--red); color: #fff; } .fbf.q { opacity: .6; }
+  button.fbf { width: 22px; height: 22px; font-size: 14px; margin: 0 8px 0 0; cursor: pointer; }
+  .lst-fbrow { display: flex; align-items: center; margin-top: 12px; }
+  .lst-fbopen { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+  .lst-fbopen .lst-fb { flex: 1; }
+  .lst-fbopen .chip { flex: none; padding: 5px 14px; white-space: nowrap; }
   .grow { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; padding: 6px 0; border-bottom: 1px solid var(--line); }
   .grow input.gname, .grow input.gwords { background: transparent; border: 1px solid transparent; padding: 4px 8px; border-radius: 8px; }
   .grow input.gname { font-weight: 600; }
@@ -394,7 +402,7 @@
 
 <script>
 (function () {
-  const BUILD = '20261203195620';
+  const BUILD = '20261203201620';
   async function check() {
     try {
       const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
@@ -469,6 +477,8 @@ const num = (v) => (v === '' || v == null || isNaN(Number(v))) ? null : Number(v
 
 const KEY = window.__MS_KEY;
 let ROWS = [];
+// Facebook draft state per item: d = draft saved (green f), p = problem (red f), q = waiting for the Mac (grey f).
+let FB = {}, FB_OPEN = false;
 let FILTER = 'all';
 let QUERY = '';
 let SORT = 'new';
@@ -609,7 +619,7 @@ function statusOf(r) {
 // Opening is instant: the last data saved on the phone is shown right away, then the fresh
 // data (Google needs a few seconds) replaces it quietly.
 function applyData(data, cached) {
-  ROWS = data.rows; PLACES = data.places || {}; PRICE_CHECK = data.priceCheck || {}; ASKED_SINCE = data.askedSince || {}; SRV_PROBLEMS = data.problems || [];
+  ROWS = data.rows; FB = data.fb || {}; PLACES = data.places || {}; PRICE_CHECK = data.priceCheck || {}; ASKED_SINCE = data.askedSince || {}; SRV_PROBLEMS = data.problems || [];
   setGroups(data.groups && data.groups.length ? data.groups : DEFAULT_GROUPS); setGroupSpots(data.groupSpots);
   ROWS.forEach((r) => { if (r.dateSold && r.dateSold < '2020') { r.badSold = r.dateSold; r.dateSold = null; } r.askedSince = ASKED_SINCE[r.key] || ''; place(r); });
   const live = new Set(ROWS.map((r) => r.key)); [...SEL].forEach((k) => { if (!live.has(k)) SEL.delete(k); });
@@ -896,7 +906,7 @@ function drawTable() {
     const p = r.sold != null ? r.sold - r.total : null;
     return `<tr data-k="${esc(r.key)}" class="${SELECT && SEL.has(r.key) ? 'sel' : ''}">
       <td class="muted hide-sm" style="white-space:nowrap">${fmtDate(r.date)}</td>
-      <td class="item"><div class="iname">${SELECT ? '<span class="ck"></span>' : ''}${esc(r.item)}</div><div class="imeta"><span class="date-sm">${fmtDate(r.date)} · </span>${r.sold == null && r.age >= 30 ? `<span style="color:var(--amber)">${r.age} days</span> · ` : ''}Lot ${esc(r.lot)} · ${esc(r.group)}${r.spot && r.sold == null ? `<span class="spot">${esc(r.spot)}</span>` : ''}<span class="hide-sm"> · ${esc(r.invoice)}</span></div></td>
+      <td class="item"><div class="iname">${SELECT ? '<span class="ck"></span>' : ''}${r.sold == null ? fbBadge(r.key) : ''}${esc(r.item)}</div><div class="imeta"><span class="date-sm">${fmtDate(r.date)} · </span>${r.sold == null && r.age >= 30 ? `<span style="color:var(--amber)">${r.age} days</span> · ` : ''}Lot ${esc(r.lot)} · ${esc(r.group)}${r.spot && r.sold == null ? `<span class="spot">${esc(r.spot)}</span>` : ''}<span class="hide-sm"> · ${esc(r.invoice)}</span></div></td>
       <td class="num">${money(r.total)}<div class="imeta">bid ${money(r.paid)}</div></td>
       <td class="num hide-sm">${r.asked != null ? money(r.asked) : '<span class="muted">—</span>'}</td>
       <td class="num">${r.sold != null ? money(r.sold) + `<div class="imeta profit-sm"><span class="${p >= 0 ? 'pos' : 'neg'}">${p >= 0 ? '+' : ''}${money(p)}</span></div>` : `<span class="status ${st}">${st === 'listed' ? 'Listed' : 'In stock'}</span>`}</td>
@@ -909,7 +919,10 @@ function drawTable() {
     <tbody>${rows}</tbody></table>
     <div class="more-row">${SELECT ? `<button class="chip more" id="selShown">${list.slice(0, SHOWN).every((r) => SEL.has(r.key)) ? 'Unselect shown' : 'Select shown (' + Math.min(SHOWN, list.length) + ')'}</button>` : ''}${list.length > SHOWN ? `<button class="chip more" id="more">Show more (${list.length - SHOWN} left)</button>` : ''}${SHOWN > 3 && list.length > 3 ? '<button class="chip more" id="less">Show less</button>' : ''}</div>`
     : emptyHtml();
-  document.querySelectorAll('#tbl tbody tr').forEach((tr) => tr.onclick = () => SELECT ? toggleSel(tr) : openEdit(tr.dataset.k));
+  document.querySelectorAll('#tbl tbody tr').forEach((tr) => tr.onclick = (e) => {
+    if (SELECT) return toggleSel(tr);
+    openEdit(tr.dataset.k, !!e.target.closest('[data-fb]')); // tapping the "f" opens the item with the draft details shown
+  });
   const selShown = document.getElementById('selShown');
   if (selShown) selShown.onclick = () => {
     const shown = list.slice(0, SHOWN), all = shown.every((r) => SEL.has(r.key));
@@ -1330,9 +1343,10 @@ function niceStep(raw) {
   return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p;
 }
 
-function openEdit(key) {
+function openEdit(key, fbOpen) {
   const r = ROWS.find((x) => x.key === key);
   if (!r) return;
+  FB_OPEN = !!fbOpen;
   EDIT = r;
   document.querySelectorAll('#veil .need').forEach((x) => x.classList.remove('need'));
   document.getElementById('eTitle').textContent = r.item;
@@ -1368,6 +1382,19 @@ function requestPriceCheck() {
 
 // Facebook Marketplace listing written by Gemini (Listings tab). Loaded when an item is opened.
 const LISTINGS = {};
+const fbBadge = (k, tag) => FB[k] ? `<${tag || 'span'} class="fbf ${FB[k]}" data-fb="${esc(k)}" aria-label="Facebook draft">f</${tag || 'span'}>` : '';
+/** Facebook line in the Listing block: "Fill on Mac" if never tried; otherwise the f, and (tapped) what happened + "Draft again". */
+function fbBlock(r, l) {
+  const st = FB[r.key];
+  if (!st) return `<div class="lst-btns"><button class="chip" id="lMac">Fill on Mac</button></div>`;
+  const f = l.fb || {};
+  const text = st === 'q' ? 'Waiting for the Mac (about a minute when it is on)'
+    : st === 'd' ? 'Facebook draft saved' + (f.when ? ' ' + esc(f.when) : '')
+    : 'Facebook draft failed' + (f.when ? ' ' + esc(f.when) : '') + (f.detail ? ': ' + esc(f.detail) : '');
+  return `<div class="lst-fbrow">${fbBadge(r.key, 'button')}<span class="lst-fb ${st === 'p' ? 'neg' : ''}">${st === 'q' ? 'Draft on its way' : st === 'd' ? 'Draft saved' : 'Draft failed'}</span></div>
+    ${FB_OPEN ? `<div class="lst-fbopen"><div class="lst-fb ${st === 'p' ? 'neg' : ''}">${text}</div>${st === 'q' ? '' : '<button class="chip" id="lMac">Draft again</button>'}</div>` : ''}`;
+}
+
 function showListing(r) {
   const box = document.getElementById('eList');
   box.closest('.sheet').classList.remove('info-open');
@@ -1383,15 +1410,14 @@ function showListing(r) {
     const v = mode === 'site' ? site : ai;
     box.innerHTML = `<div class="lst-h">Listing<button class="info" aria-label="What is this?">i</button>
         ${ai && site ? `<span class="seg"><button class="${mode === 'ai' ? 'on' : ''}" data-mode="ai">AI</button><button class="${mode === 'site' ? 'on' : ''}" data-mode="site">Mega Savers</button></span>` : ''}</div>
-      <div class="hint desc"><b>AI</b> = written by Google's free AI in your style, from the Mega Savers text when it was found (older ones are being redone a few at a time). <b>Mega Savers</b> = the auction page text of your lot as it is (retail price removed, your pickup line added). <b>≈ Google guess</b> = price guessed from the name only. <b>✓ Checked</b> = based on the real retail price from Mega Savers. Check before posting. <b>Get photos</b> → <b>Save photos</b> → Save Images puts the Mega Savers photos in your camera roll. <b>Tags</b>: tap one, paste it in Facebook's tags box, repeat (a copied tag turns dim). <b>Fill on Mac</b>: the Mac fills Facebook's "Create listing" (photos, title, price, description, tags) and saves it as a <b>draft</b>; new items are drafted by themselves. Condition and category stay for you: open the draft in Facebook (Marketplace → Selling), finish and publish.</div>
+      <div class="hint desc"><b>AI</b> = written by Google's free AI in your style, from the Mega Savers text when it was found (older ones are being redone a few at a time). <b>Mega Savers</b> = the auction page text of your lot as it is (retail price removed, your pickup line added). <b>≈ Google guess</b> = price guessed from the name only. <b>✓ Checked</b> = based on the real retail price from Mega Savers. Check before posting. <b>Get photos</b> → <b>Save photos</b> → Save Images puts the Mega Savers photos in your camera roll. <b>Tags</b>: tap one, paste it in Facebook's tags box, repeat (a copied tag turns dim). <b>Fill on Mac</b>: the Mac fills Facebook's "Create listing" (photos, title, price, description, tags) and saves it as a <b>draft</b>; new items are drafted by themselves. The <b>f</b> next to an item: green = draft saved, red = failed, grey = on its way. Tap it for details and <b>Draft again</b>. Condition and category stay for you: open the draft in Facebook (Marketplace → Selling), finish and publish.</div>
       ${l.price != null ? `<div class="lst-price">${l.source === 'checked' ? '<span class="src ok">✓ Checked</span>' : '<span class="src guess">≈ Google guess</span>'}<b class="${l.source === 'checked' ? '' : 'guess'}">${money0(l.price)}</b><span class="muted">${l.retail ? (l.source === 'checked' ? 'retail ' + money0(l.retail) : 'new ~' + money0(l.retail)) : ''}${l.price < r.total ? ' · <span class="neg">below cost</span>' : ''}</span><button class="chip" id="lUse">${l.source === 'checked' ? 'Use as asked' : 'Use guess'}</button></div>` : ''}
       <div class="lst-title">${esc(v.title)}</div>
       <div class="lst-desc">${esc(v.description)}</div>
       <div class="lst-btns"><button class="chip" data-copy="title">Copy title</button><button class="chip" data-copy="description">Copy description</button></div>
       ${l.photos && l.photos.length ? `<div class="lst-ph">${l.photos.map((u) => `<img loading="lazy" alt="" src="${esc(u.replace(/width=\d+&height=\d+/, 'width=240&height=240'))}">`).join('')}</div>
         <div class="lst-btns"><button class="chip" id="lPhotos">Get ${l.photos.length} photo${l.photos.length > 1 ? 's' : ''}</button><button class="chip" id="lPrice">Copy price</button></div>` : `<div class="lst-btns"><button class="chip" id="lPrice">Copy price</button></div>`}
-      <div class="lst-btns"><button class="chip" id="lMac">${l.fb && l.fb.status === 'draft saved' ? 'Draft again on Mac' : 'Fill on Mac'}</button></div>
-      ${l.fb ? `<div class="lst-fb ${l.fb.status === 'draft saved' ? '' : 'neg'}">${l.fb.status === 'draft saved' ? 'Facebook draft saved ' + esc(l.fb.when) : 'Facebook draft failed ' + esc(l.fb.when) + ': ' + esc(l.fb.detail)}</div>` : ''}
+      ${fbBlock(r, l)}
       ${l.tags && l.tags.length ? `<div class="lst-sub">Tags · tap each to copy</div><div class="lst-tags">${l.tags.map((t, i) => `<button class="chip" data-tag="${i}">${esc(t)}</button>`).join('')}</div>` : ''}`;
     const use = document.getElementById('lUse');
     if (use) use.onclick = () => { document.getElementById('eAsked').value = l.price; };
@@ -1410,11 +1436,16 @@ function showListing(r) {
     box.querySelectorAll('[data-tag]').forEach((b) => b.onclick = () => {
       navigator.clipboard.writeText(l.tags[b.dataset.tag]).then(() => b.classList.add('done'), () => alert('Could not copy'));
     });
+    const fbf = box.querySelector('.lst-fbrow [data-fb]');
+    if (fbf) fbf.onclick = () => { FB_OPEN = !FB_OPEN; draw(l); };
     const mac = document.getElementById('lMac');
-    mac.onclick = () => {
+    if (mac) mac.onclick = () => {
+      const label = mac.textContent;
       mac.disabled = true; mac.textContent = 'Sending…';
-      google.script.run.withSuccessHandler(() => { mac.textContent = 'Sent · draft in about a minute'; delete LISTINGS[r.key]; })
-        .withFailureHandler((e) => { mac.disabled = false; mac.textContent = 'Fill on Mac'; alert('Not sent: ' + e.message); }).fbFill(KEY, r.key);
+      google.script.run.withSuccessHandler(() => {
+        FB[r.key] = 'q'; FB_OPEN = false; delete LISTINGS[r.key];
+        drawTable(); draw(Object.assign({}, l, { fb: null }));
+      }).withFailureHandler((e) => { mac.disabled = false; mac.textContent = label; alert('Not sent: ' + e.message); }).fbFill(KEY, r.key);
     };
     const ph = document.getElementById('lPhotos');
     if (ph) ph.onclick = () => {
