@@ -402,7 +402,7 @@
 
 <script>
 (function () {
-  const BUILD = '20261203201620';
+  const BUILD = '20261203204446';
   async function check() {
     try {
       const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
@@ -629,6 +629,34 @@ function applyData(data, cached) {
   window.scrollTo(0, y);
   if (act) { const el = document.getElementById(act); el.focus(); try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) {} }
   setSub(cached ? 'refreshing…' : 'updated ' + data.updated, !cached);
+  if (!cached) watchFb();
+}
+
+// Facebook "f": while any f is grey, quietly re-check every 20 s (up to 15 min) so it turns
+// green / red by itself. Only the f's are redrawn (nothing else moves, open sheets stay open).
+let fbTimer = null, fbSince = 0;
+function watchFb() {
+  const grey = Object.keys(FB).some((k) => FB[k] === 'q');
+  if (!grey) { fbSince = 0; return; }
+  if (!fbSince) fbSince = Date.now();
+  if (fbTimer || document.hidden || Date.now() - fbSince > 15 * 60000) return;
+  fbTimer = setTimeout(() => { fbTimer = null; refreshFb(); }, 20000);
+}
+function refreshFb() {
+  if (!ROWS.length) return;
+  google.script.run.withSuccessHandler((d) => {
+    if (d && d.fb) {
+      const before = FB;
+      FB = d.fb;
+      const changed = Object.keys(Object.assign({}, before, FB)).filter((k) => before[k] !== FB[k]);
+      if (changed.length) {
+        if (!SELECT) drawTable();
+        changed.forEach((k) => delete LISTINGS[k]);
+        if (EDIT && changed.includes(EDIT.key) && anySheetOpen()) showListing(EDIT);
+      }
+    }
+    watchFb();
+  }).withFailureHandler(() => watchFb()).getDashboardData(KEY);
 }
 function setSub(text, canTap) {
   document.getElementById('sub').innerHTML = 'Auction resale ledger · ' + ROWS.length + ' items · ' + esc(text) + (canTap ? '<span class="rf">↻</span>' : '');
@@ -660,7 +688,11 @@ function load() {
 }
 // Back in the app after a while: refresh quietly.
 let lastLoad = Date.now();
-document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastLoad > 5 * 60 * 1000) { lastLoad = Date.now(); load(); } });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  if (Date.now() - lastLoad > 5 * 60 * 1000) { lastLoad = Date.now(); load(); }
+  else if (Object.keys(FB).length) { fbSince = 0; refreshFb(); } // back from Facebook: update the f's now
+});
 
 // Older API versions sent one spot per group as text; now it's a list.
 function setGroupSpots(gs) {
@@ -1445,6 +1477,7 @@ function showListing(r) {
       google.script.run.withSuccessHandler(() => {
         FB[r.key] = 'q'; FB_OPEN = false; delete LISTINGS[r.key];
         drawTable(); draw(Object.assign({}, l, { fb: null }));
+        fbSince = 0; watchFb();
       }).withFailureHandler((e) => { mac.disabled = false; mac.textContent = label; alert('Not sent: ' + e.message); }).fbFill(KEY, r.key);
     };
     const ph = document.getElementById('lPhotos');
