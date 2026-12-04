@@ -402,7 +402,7 @@
 
 <script>
 (function () {
-  const BUILD = '20261203204446';
+  const BUILD = '20261203233910';
   async function check() {
     try {
       const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
@@ -639,7 +639,7 @@ function watchFb() {
   const grey = Object.keys(FB).some((k) => FB[k] === 'q');
   if (!grey) { fbSince = 0; return; }
   if (!fbSince) fbSince = Date.now();
-  if (fbTimer || document.hidden || Date.now() - fbSince > 15 * 60000) return;
+  if (fbTimer || document.hidden || Date.now() - fbSince > 45 * 60000) return;
   fbTimer = setTimeout(() => { fbTimer = null; refreshFb(); }, 20000);
 }
 function refreshFb() {
