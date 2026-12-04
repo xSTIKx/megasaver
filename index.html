@@ -158,6 +158,7 @@
   .lst-tags { display: flex; flex-wrap: wrap; gap: 6px; }
   .lst-tags .chip { padding: 4px 10px; font-size: 12.5px; }
   .lst-tags .chip.done { opacity: .45; }
+  .lst-fb { font-size: 12px; color: var(--muted); margin-top: 6px; } .lst-fb.neg { color: var(--red); }
   .grow { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; padding: 6px 0; border-bottom: 1px solid var(--line); }
   .grow input.gname, .grow input.gwords { background: transparent; border: 1px solid transparent; padding: 4px 8px; border-radius: 8px; }
   .grow input.gname { font-weight: 600; }
@@ -393,7 +394,7 @@
 
 <script>
 (function () {
-  const BUILD = '20261203152651';
+  const BUILD = '20261203195620';
   async function check() {
     try {
       const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
@@ -449,6 +450,7 @@
       saveMany(dk, items) { call('POST', { k: window.__MS_KEY, action: 'saveMany', items }).then((j) => ok(j.result)).catch(fail); },
       savePlaces(dk, list) { call('POST', { k: window.__MS_KEY, action: 'places', list }).then((j) => ok(j.result)).catch(fail); },
       fixProblem(dk, id) { call('POST', { k: window.__MS_KEY, action: 'fixProblem', id }).then((j) => ok(j.result)).catch(fail); },
+      fbFill(dk, key) { call('POST', { k: window.__MS_KEY, action: 'fbFill', key }).then((j) => ok(j.result)).catch(fail); },
       getPhotos(dk, key) { call('POST', { k: window.__MS_KEY, action: 'getPhotos', key }).then((j) => ok(j.result)).catch(fail); },
       bidAdvice(dk, req) { call('POST', { k: window.__MS_KEY, action: 'bidAdvice', req }).then((j) => ok(j.result)).catch(fail); },
       removeItem(dk, key, reason) { call('POST', { k: window.__MS_KEY, action: 'remove', key, reason }).then((j) => ok(j.result)).catch(fail); },
@@ -1381,13 +1383,15 @@ function showListing(r) {
     const v = mode === 'site' ? site : ai;
     box.innerHTML = `<div class="lst-h">Listing<button class="info" aria-label="What is this?">i</button>
         ${ai && site ? `<span class="seg"><button class="${mode === 'ai' ? 'on' : ''}" data-mode="ai">AI</button><button class="${mode === 'site' ? 'on' : ''}" data-mode="site">Mega Savers</button></span>` : ''}</div>
-      <div class="hint desc"><b>AI</b> = written by Google's free AI in your style, from the Mega Savers text when it was found (older ones are being redone a few at a time). <b>Mega Savers</b> = the auction page text of your lot as it is (retail price removed, your pickup line added). <b>≈ Google guess</b> = price guessed from the name only. <b>✓ Checked</b> = based on the real retail price from Mega Savers. Check before posting. <b>Get photos</b> → <b>Save photos</b> → Save Images puts the Mega Savers photos in your camera roll. <b>Tags</b>: tap one, paste it in Facebook's tags box, repeat (a copied tag turns dim).</div>
+      <div class="hint desc"><b>AI</b> = written by Google's free AI in your style, from the Mega Savers text when it was found (older ones are being redone a few at a time). <b>Mega Savers</b> = the auction page text of your lot as it is (retail price removed, your pickup line added). <b>≈ Google guess</b> = price guessed from the name only. <b>✓ Checked</b> = based on the real retail price from Mega Savers. Check before posting. <b>Get photos</b> → <b>Save photos</b> → Save Images puts the Mega Savers photos in your camera roll. <b>Tags</b>: tap one, paste it in Facebook's tags box, repeat (a copied tag turns dim). <b>Fill on Mac</b>: the Mac fills Facebook's "Create listing" (photos, title, price, description, tags) and saves it as a <b>draft</b>; new items are drafted by themselves. Condition and category stay for you: open the draft in Facebook (Marketplace → Selling), finish and publish.</div>
       ${l.price != null ? `<div class="lst-price">${l.source === 'checked' ? '<span class="src ok">✓ Checked</span>' : '<span class="src guess">≈ Google guess</span>'}<b class="${l.source === 'checked' ? '' : 'guess'}">${money0(l.price)}</b><span class="muted">${l.retail ? (l.source === 'checked' ? 'retail ' + money0(l.retail) : 'new ~' + money0(l.retail)) : ''}${l.price < r.total ? ' · <span class="neg">below cost</span>' : ''}</span><button class="chip" id="lUse">${l.source === 'checked' ? 'Use as asked' : 'Use guess'}</button></div>` : ''}
       <div class="lst-title">${esc(v.title)}</div>
       <div class="lst-desc">${esc(v.description)}</div>
       <div class="lst-btns"><button class="chip" data-copy="title">Copy title</button><button class="chip" data-copy="description">Copy description</button></div>
       ${l.photos && l.photos.length ? `<div class="lst-ph">${l.photos.map((u) => `<img loading="lazy" alt="" src="${esc(u.replace(/width=\d+&height=\d+/, 'width=240&height=240'))}">`).join('')}</div>
         <div class="lst-btns"><button class="chip" id="lPhotos">Get ${l.photos.length} photo${l.photos.length > 1 ? 's' : ''}</button><button class="chip" id="lPrice">Copy price</button></div>` : `<div class="lst-btns"><button class="chip" id="lPrice">Copy price</button></div>`}
+      <div class="lst-btns"><button class="chip" id="lMac">${l.fb && l.fb.status === 'draft saved' ? 'Draft again on Mac' : 'Fill on Mac'}</button></div>
+      ${l.fb ? `<div class="lst-fb ${l.fb.status === 'draft saved' ? '' : 'neg'}">${l.fb.status === 'draft saved' ? 'Facebook draft saved ' + esc(l.fb.when) : 'Facebook draft failed ' + esc(l.fb.when) + ': ' + esc(l.fb.detail)}</div>` : ''}
       ${l.tags && l.tags.length ? `<div class="lst-sub">Tags · tap each to copy</div><div class="lst-tags">${l.tags.map((t, i) => `<button class="chip" data-tag="${i}">${esc(t)}</button>`).join('')}</div>` : ''}`;
     const use = document.getElementById('lUse');
     if (use) use.onclick = () => { document.getElementById('eAsked').value = l.price; };
@@ -1406,6 +1410,12 @@ function showListing(r) {
     box.querySelectorAll('[data-tag]').forEach((b) => b.onclick = () => {
       navigator.clipboard.writeText(l.tags[b.dataset.tag]).then(() => b.classList.add('done'), () => alert('Could not copy'));
     });
+    const mac = document.getElementById('lMac');
+    mac.onclick = () => {
+      mac.disabled = true; mac.textContent = 'Sending…';
+      google.script.run.withSuccessHandler(() => { mac.textContent = 'Sent · draft in about a minute'; delete LISTINGS[r.key]; })
+        .withFailureHandler((e) => { mac.disabled = false; mac.textContent = 'Fill on Mac'; alert('Not sent: ' + e.message); }).fbFill(KEY, r.key);
+    };
     const ph = document.getElementById('lPhotos');
     if (ph) ph.onclick = () => {
       if (ph.files) {
