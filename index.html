@@ -98,6 +98,13 @@
   .fields input { width: 100%; margin-top: 6px; background: var(--panel-2); border: 1px solid var(--line); color: var(--text); font: 600 17px var(--sans); padding: 11px 12px; border-radius: 10px; outline: none; }
   .fields input:focus { border-color: var(--gold); }
   .fields .full { grid-column: 1 / -1; }
+  .fields > div { min-width: 0; }
+  .fields input { min-width: 0; max-width: 100%; }
+  .fields input[type="date"] { -webkit-appearance: none; appearance: none; display: block; min-height: 47px; text-align: left; }
+  .lst-none { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 13.5px; color: var(--muted); }
+  .lst-none span { flex: 1; }
+  .lst-none .chip { flex: none; padding: 6px 14px; white-space: nowrap; color: var(--gold-soft); border-color: var(--gold); }
+  .lst-wait { font-size: 12.5px; color: var(--amber); margin: 8px 0 2px; }
   .btns { display: flex; gap: 10px; margin-top: 18px; }
   .btn { flex: 1; font: 700 14px var(--sans); padding: 13px; border-radius: 12px; cursor: pointer; border: 1px solid var(--line-strong); background: transparent; color: var(--text); }
   .btn.primary { background: var(--gold); color: var(--ink); border-color: var(--gold); }
@@ -363,8 +370,8 @@
     <h3 id="eTitle"></h3>
     <div class="meta" id="eMeta"></div>
     <div class="fields">
-      <div><label for="eAsked">Price asked</label><input id="eAsked" inputmode="decimal" placeholder="0.00"></div>
-      <div><label for="eSold">Price sold</label><input id="eSold" inputmode="decimal" placeholder="0.00"></div>
+      <div><label for="eAsked">Price asked</label><input id="eAsked" inputmode="decimal" placeholder="—"></div>
+      <div><label for="eSold">Price sold</label><input id="eSold" inputmode="decimal" placeholder="— not sold"></div>
       <div class="full"><label for="eDate">Date sold</label><input id="eDate" type="date"></div>
       <div><label for="eGroup">Group</label><select id="eGroup"></select></div>
       <div><label for="eSpot">Spot</label><select id="eSpot"></select></div>
@@ -400,7 +407,7 @@
 
 <script>
 (function () {
-  const BUILD = '20261204101830';
+  const BUILD = '20261205193024';
   async function check() {
     try {
       const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
@@ -460,6 +467,8 @@
       getPhotos(dk, key) { call('POST', { k: window.__MS_KEY, action: 'getPhotos', key }).then((j) => ok(j.result)).catch(fail); },
       bidAdvice(dk, req) { call('POST', { k: window.__MS_KEY, action: 'bidAdvice', req }).then((j) => ok(j.result)).catch(fail); },
       removeItem(dk, key, reason) { call('POST', { k: window.__MS_KEY, action: 'remove', key, reason }).then((j) => ok(j.result)).catch(fail); },
+      restoreItem(dk, key) { call('POST', { k: window.__MS_KEY, action: 'restore', key }).then((j) => ok(j.result)).catch(fail); },
+      listNow(dk, key) { call('POST', { k: window.__MS_KEY, action: 'listNow', key }).then((j) => ok(j.result)).catch(fail); },
     };
     return api;
   }
@@ -1384,6 +1393,7 @@ function openEdit(key, fbOpen) {
   document.getElementById('eAsked').value = r.asked != null ? r.asked : '';
   document.getElementById('eSold').value = r.sold != null ? r.sold : '';
   document.getElementById('eDate').value = r.dateSold || '';
+  document.getElementById('eDate').dataset.keep = '';
   const pg = PLACES[r.key] || {};
   document.getElementById('eGroup').innerHTML = `<option value="">Auto: ${esc(r.autoGroup)}</option>` +
     GROUPS.map((g) => `<option value="${esc(g)}" ${pg.group === g ? 'selected' : ''}>${esc(g)}</option>`).join('');
@@ -1430,7 +1440,25 @@ function showListing(r) {
   box.closest('.sheet').classList.remove('info-open');
   const draw = (l) => {
     if (EDIT !== r) return;
-    if (!l) { box.innerHTML = ''; return; }
+    if (l && l.lookingUp) pollListing(r); else delete POLL_T0[r.key];
+    if (!l || !(l.title || l.site)) {
+      // No listing yet (not reached by the 4 PM check, or skipped while it had a price / was sold): offer it now.
+      if (r.sold != null && !(l && l.lookingUp)) { box.innerHTML = ''; return; }
+      box.innerHTML = `<div class="lst-h">Listing</div>` + (l && l.lookingUp
+        ? `<div class="lst-wait">Writing it… the Mac is looking it up on Mega Savers (about a minute when it is on)</div>`
+        : `<div class="lst-none"><span>No description yet</span><button class="chip" id="lMake">Make it now</button></div>`);
+      const mk = document.getElementById('lMake');
+      if (mk) mk.onclick = () => {
+        mk.disabled = true; mk.textContent = 'Writing…';
+        google.script.run.withSuccessHandler((res) => {
+          const l2 = (res && res.listing) || null;
+          LISTINGS[r.key] = l2;
+          if (res && res.error && !(l2 && (l2.title || l2.site))) alert('The AI could not write it right now (' + res.error + ').' + (l2 && l2.lookingUp ? ' The Mac is still looking it up on Mega Savers: it will show up here.' : ' Try again in a minute.'));
+          draw(l2);
+        }).withFailureHandler((e) => { mk.disabled = false; mk.textContent = 'Make it now'; alert('Not made: ' + e.message); }).listNow(KEY, r.key);
+      };
+      return;
+    }
     // Two description versions: AI (Gemini) and the Mega Savers page text. One tap switches.
     const ai = l.title ? { title: l.title, description: l.description } : null;
     const site = l.site || null;
@@ -1440,6 +1468,7 @@ function showListing(r) {
     const v = mode === 'site' ? site : ai;
     box.innerHTML = `<div class="lst-h">Listing<button class="info" aria-label="What is this?">i</button>
         ${ai && site ? `<span class="seg"><button class="${mode === 'ai' ? 'on' : ''}" data-mode="ai">AI</button><button class="${mode === 'site' ? 'on' : ''}" data-mode="site">Mega Savers</button></span>` : ''}</div>
+      ${l.lookingUp ? '<div class="lst-wait">Looking it up on Mega Savers… photos and the real text come in about a minute</div>' : ''}
       <div class="hint desc"><b>AI</b> = written by Google's free AI in your style, from the Mega Savers text when it was found (older ones are being redone a few at a time). <b>Mega Savers</b> = the auction page text of your lot as it is (retail price removed, your pickup line added). <b>≈ Google guess</b> = price guessed from the name only. <b>✓ Checked</b> = based on the real retail price from Mega Savers. Check before posting. <b>Get photos</b> → <b>Save photos</b> → Save Images puts the Mega Savers photos in your camera roll. <b>Tags</b>: tap one, paste it in Facebook's tags box, repeat (a copied tag turns dim). <b>Fill on Mac</b>: the Mac fills Facebook's "Create listing" (photos, title, price, description, tags) and saves it as a <b>draft</b>; new items are drafted by themselves. The <b>f</b> next to an item: green = draft saved, red = failed, grey = on its way. Tap it for details and <b>Draft again</b>. Condition and category stay for you: open the draft in Facebook (Marketplace → Selling), finish and publish.</div>
       ${l.price != null ? `<div class="lst-price">${l.source === 'checked' ? '<span class="src ok">✓ Checked</span>' : '<span class="src guess">≈ Google guess</span>'}<b class="${l.source === 'checked' ? '' : 'guess'}">${money0(l.price)}</b><span class="muted">${l.retail ? (l.source === 'checked' ? 'retail ' + money0(l.retail) : 'new ~' + money0(l.retail)) : ''}${l.price < r.total ? ' · <span class="neg">below cost</span>' : ''}</span><button class="chip" id="lUse">${l.source === 'checked' ? 'Use as asked' : 'Use guess'}</button></div>` : ''}
       <div class="lst-title">${esc(v.title)}</div>
@@ -1499,7 +1528,28 @@ function showListing(r) {
   };
   if (r.key in LISTINGS) return draw(LISTINGS[r.key]);
   box.innerHTML = '';
-  google.script.run.withSuccessHandler((l) => { LISTINGS[r.key] = l; draw(l); }).withFailureHandler(() => {}).getListing(KEY, r.key);
+  google.script.run.withSuccessHandler((l) => { LISTINGS[r.key] = l; draw(l); }).withFailureHandler((e) => {
+    if (EDIT !== r) return;
+    box.innerHTML = `<div class="lst-h">Listing</div><div class="lst-none"><span>Couldn't load the description (${esc(e.message)})</span><button class="chip" id="lRetry">Try again</button></div>`;
+    document.getElementById('lRetry').onclick = () => showListing(r);
+  }).getListing(KEY, r.key);
+}
+// While the Mac looks an item up ("Make it now"), check every 15 s for up to 6 min and redraw when it changes.
+const POLL_T0 = {};
+let LST_POLL = null;
+function pollListing(r) {
+  const t0 = POLL_T0[r.key] || (POLL_T0[r.key] = Date.now());
+  clearTimeout(LST_POLL);
+  if (Date.now() - t0 > 6 * 60000) return;
+  LST_POLL = setTimeout(() => {
+    if (EDIT !== r || !document.getElementById('veil').classList.contains('open')) return;
+    google.script.run.withSuccessHandler((l) => {
+      const before = JSON.stringify(LISTINGS[r.key]);
+      LISTINGS[r.key] = l;
+      if (EDIT !== r) return;
+      if (JSON.stringify(l) !== before) showListing(r); else if (l && l.lookingUp) pollListing(r);
+    }).withFailureHandler(() => pollListing(r)).getListing(KEY, r.key);
+  }, 15000);
 }
 
 function fillSpots(selected) {
@@ -1518,8 +1568,11 @@ function updatePreview() {
 
 document.getElementById('eSold').oninput = () => {
   updatePreview();
+  // Price sold and date sold go together: clearing the price clears the date (kept aside in case
+  // the price is typed again), typing a price fills the date (the kept one, else today).
   const d = document.getElementById('eDate');
-  if (!d.value && document.getElementById('eSold').value) d.value = new Date().toLocaleDateString('en-CA');
+  if (document.getElementById('eSold').value.trim()) { if (!d.value) d.value = d.dataset.keep || new Date().toLocaleDateString('en-CA'); }
+  else if (d.value) { d.dataset.keep = d.value; d.value = ''; }
 };
 document.getElementById('eCancel').onclick = () => document.getElementById('veil').classList.remove('open');
 document.getElementById('veil').onclick = (e) => { if (e.target.id === 'veil') document.getElementById('veil').classList.remove('open'); };
@@ -1528,6 +1581,19 @@ document.getElementById('eSave').onclick = () => {
   const asked = document.getElementById('eAsked').value.trim();
   const sold = document.getElementById('eSold').value.trim();
   if ((asked && num(asked) == null) || (sold && num(sold) == null)) { alert('Please type prices as numbers, like 25 or 12.50'); return; }
+  // Things that can't be right: say so and outline the field instead of saving something broken.
+  const dEl = document.getElementById('eDate');
+  const need = (id, msg) => { document.querySelectorAll('#veil .need').forEach((x) => x.classList.remove('need')); $(id).classList.add('need'); alert(msg); };
+  if ((asked && num(asked) < 0) || (sold && num(sold) < 0)) return need(sold && num(sold) < 0 ? 'eSold' : 'eAsked', 'Prices can\'t be negative.');
+  if (dEl.value && !sold) {
+    if (!confirm('There is a date sold but no price sold.\n\nOK = it is NOT sold (the date is cleared)\nCancel = go back and type the price')) { $('eSold').classList.add('need'); $('eSold').focus(); return; }
+    dEl.value = '';
+  }
+  if (sold && !dEl.value) return need('eDate', 'Pick the date it sold (or clear the price sold if it isn\'t sold).');
+  const today = new Date().toLocaleDateString('en-CA');
+  if (dEl.value && dEl.value > today) return need('eDate', 'The date sold is in the future.');
+  if (dEl.value && EDIT.date && dEl.value < EDIT.date) return need('eDate', 'The date sold is before the day it was bought (' + fmtDate(EDIT.date) + ').');
+  document.querySelectorAll('#veil .need').forEach((x) => x.classList.remove('need'));
   btn.disabled = true; btn.textContent = 'Saving…';
   const row = EDIT;
   const prev = { asked: row.asked, sold: row.sold, dateSold: row.dateSold || '', askedSince: row.askedSince || '', place: Object.assign({}, PLACES[row.key] || {}) };
@@ -1973,18 +2039,27 @@ totop.onclick = () => {
   window.addEventListener('touchend', () => { if (y0 == null) return; if (d > PULL) refreshNow(); y0 = null; d = 0; reset(); }, { passive: true });
 })();
 document.getElementById('eRemove').onclick = () => {
-  if (!confirm('Remove this item?\n\n' + EDIT.item + '\n\nIt moves to the "Removed" tab in the Sheet and no longer counts in any totals.')) return;
+  const row = EDIT;
+  if (!confirm('Remove this item?\n\n' + row.item + '\n\nOnly for items never received or refunded. It moves to the "Removed" tab in the Sheet and no longer counts in any totals.')) return;
+  if (!confirm('Are you sure? Remove "' + row.item.slice(0, 60) + '"?')) return;
   const btn = document.getElementById('eRemove');
   btn.disabled = true; btn.textContent = 'Removing…';
   google.script.run
     .withSuccessHandler(() => {
-      ROWS = ROWS.filter((r) => r !== EDIT);
+      const at = ROWS.indexOf(row);
+      ROWS = ROWS.filter((r) => r !== row);
       btn.disabled = false; btn.textContent = 'Remove item (not received / refunded)';
       document.getElementById('veil').classList.remove('open');
-      render();
+      rerender();
+      toast('Removed · ' + row.item.slice(0, 24) + (row.item.length > 24 ? '…' : ''), () => {
+        google.script.run
+          .withSuccessHandler(() => { ROWS.splice(Math.max(0, at), 0, row); rerender(); toast('Put back'); })
+          .withFailureHandler((e) => alert('Could not put it back: ' + e.message))
+          .restoreItem(KEY, row.key);
+      });
     })
     .withFailureHandler((e) => { btn.disabled = false; btn.textContent = 'Remove item (not received / refunded)'; alert('Not removed: ' + e.message); })
-    .removeItem(KEY, EDIT.key, 'Removed in dashboard');
+    .removeItem(KEY, row.key, 'Removed in dashboard');
 };
 
 window.addEventListener('resize', () => { if (ROWS.length) drawChart(); });
