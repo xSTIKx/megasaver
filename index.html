@@ -439,7 +439,7 @@
 
 <script>
 (function () {
-  const BUILD = '20261215211645';
+  const BUILD = '20261215212630';
   async function check() {
     try {
       const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
@@ -594,7 +594,7 @@
     f.addEventListener('submit', async (e) => {
       e.preventDefault(); btn.disabled = true; btn.textContent = 'Checking…'; err.textContent = '';
       const j = await post({ action: 'login', password: f.pw.value, name: f.nm.value.trim() || guess() });
-      if (j.ok && j.key) { set(j.key); location.replace(location.pathname); return; }
+      if (j.ok && j.key) { set(j.key); try { localStorage.setItem(C.store + '-dev', '1'); } catch (e) {} location.replace(location.pathname); return; }
       err.textContent = j.error || 'Something went wrong.'; btn.disabled = false; btn.textContent = 'Log in';
     });
     setTimeout(() => f.pw.focus(), 50);
@@ -635,6 +635,8 @@
     link.addEventListener('click', showDevices);
     const after = C.linkAfter && document.querySelector(C.linkAfter);
     if (after) after.after(link); else document.body.appendChild(link);
+    // Old icons kept a key from the old secret links: forget it, so every phone logs in with the password (Dec 15).
+    if (!C.hasKey && get()) { let dev = ''; try { dev = localStorage.getItem(C.store + '-dev'); } catch (e) {} if (!dev) set(''); }
     if (!hasKey()) showLogin();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
