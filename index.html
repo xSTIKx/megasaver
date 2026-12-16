@@ -439,7 +439,7 @@
 
 <script>
 (function () {
-  const BUILD = '20261215183605';
+  const BUILD = '20261215211645';
   async function check() {
     try {
       const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
@@ -476,7 +476,10 @@
     }
     let j;
     try { j = await res.json(); } catch (e) { throw new Error('Google sent an unexpected answer (' + res.status + '). Try again in a minute.'); }
-    if (!j.ok) throw new Error(j.error || 'Something went wrong');
+    if (!j.ok) {
+      if (/^Not allowed/.test(j.error || '') && window.Gate) window.Gate.expired(); // removed / expired device → password screen
+      throw new Error(j.error || 'Something went wrong');
+    }
     return j;
   }
   function runner() {
@@ -505,6 +508,136 @@
     return api;
   }
   window.google = { script: { get run() { return runner(); } } };
+})();
+</script>
+<script>window.GATE = { api: 'https://script.google.com/macros/s/AKfycbx9c5PX5DcmaHJAcp9TgkrEHzqJPgKmn4BkM8X7GfGsKeQzNXbvHE6CbGUajk3bFvhv/exec', store: "ms-key", accent: "#d08a5c", title: "MegaSaver" };
+/* Password login + Devices for Roman's web apps (MegaSaver, Budget). Dec 15, 2026.
+   Set window.GATE = { api: '<Apps Script /exec URL>', store: '<localStorage key>', accent: '#hex' } before this script.
+   - No device key on this phone → full-screen "Password" screen; a good password gives this phone its own key (1 year).
+   - The server says "Not allowed" / "Wrong key" (removed or expired) → key forgotten, password screen again.
+   - "Devices" at the bottom of the page: who has access, last used, Remove / Remove all. */
+(function () {
+  const C = window.GATE || {};
+  const get = () => { try { return localStorage.getItem(C.store) || ''; } catch (e) { return ''; } };
+  const set = (v) => { try { v ? localStorage.setItem(C.store, v) : localStorage.removeItem(C.store); } catch (e) {} };
+  const css = `
+  .gt-veil{position:fixed;inset:0;z-index:9999;background:#0d0d0c;display:grid;place-items:center;padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#ece6da}
+  .gt-veil.sheet{background:rgba(0,0,0,.6);place-items:end center;padding:0}.gt-veil.sheet>.gt-box{align-self:end}
+  .gt-box{width:100%;max-width:380px;display:grid;gap:12px}
+  .gt-veil.sheet .gt-box{max-width:520px;background:#181715;border:1px solid rgba(255,255,255,.1);border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));max-height:85dvh;overflow:auto}
+  @media (min-width:700px){.gt-veil.sheet{place-items:center;padding:20px}.gt-veil.sheet .gt-box{border-radius:18px}}
+  .gt-veil .gt-box h2{margin:0;font-size:22px;font-weight:600;text-transform:none;letter-spacing:0;color:#ece6da;font-family:inherit}
+  .gt-box p{margin:0;color:#a39d90;font-size:13px}
+  .gt-box label{font-size:12px;color:#a39d90;display:grid;gap:4px}
+  .gt-box input{font:inherit;font-size:16px;color:#ece6da;background:#1f1e1b;border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:0 14px;height:46px;outline:none}
+  .gt-box input:focus{border-color:${C.accent || '#c9a36a'}}
+  .gt-btn{font:inherit;font-weight:600;height:46px;border-radius:12px;border:0;background:${C.accent || '#c9a36a'};color:#111;cursor:pointer}
+  .gt-btn.ghost{background:transparent;color:#ece6da;border:1px solid rgba(255,255,255,.16)}
+  .gt-btn.red{background:transparent;color:#e07a70;border:1px solid rgba(224,122,112,.45)}
+  .gt-err{color:#e07a70;font-size:13px;min-height:18px}
+  .gt-dev{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 10px;padding:10px 0;border-top:1px solid rgba(255,255,255,.08)}
+  .gt-dev b{font-weight:600}.gt-dev small{grid-column:1;color:#a39d90;font-size:12px}
+  .gt-dev .gt-btn{height:40px;padding:0 14px;grid-row:1/3;grid-column:2}
+  .gt-me{font-size:11px;color:${C.accent || '#c9a36a'};margin-left:6px;font-weight:600}
+  .gt-link{display:block;margin:28px auto calc(24px + env(safe-area-inset-bottom));background:none;border:0;color:#8f897d;font:13px -apple-system,sans-serif;min-height:44px;padding:0 16px;cursor:pointer}`;
+  const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+
+  async function post(body) {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 45000);
+    try {
+      const r = await fetch(C.api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: ctl.signal });
+      return await r.json();
+    } catch (e) { return { ok: false, error: 'No connection. Try again.' }; } finally { clearTimeout(t); }
+  }
+  const guess = () => {
+    const u = navigator.userAgent, w = Math.min(screen.width, screen.height);
+    return /iPad/.test(u) ? 'iPad' : /iPhone/.test(u) ? (w >= 420 ? 'iPhone (big)' : 'iPhone') : /Android/.test(u) ? 'Android phone' : /Mac/.test(u) ? 'Mac' : 'Computer';
+  };
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const day = (t) => t ? new Date(t).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+
+  let veil = null;
+  function close() { if (veil) { veil.remove(); veil = null; document.documentElement.style.overflow = ''; } }
+  function open(html, sheet) {
+    close();
+    veil = document.createElement('div'); veil.className = 'gt-veil' + (sheet ? ' sheet' : '');
+    veil.innerHTML = '<div class="gt-box">' + html + '</div>';
+    document.body.appendChild(veil); document.documentElement.style.overflow = 'hidden';
+    if (sheet) veil.addEventListener('click', (e) => { if (e.target === veil) close(); });
+    return veil;
+  }
+
+  // Other login systems (TimePlan = Home Assistant's own login) plug in with:
+  // C.hasKey(), C.forget(), C.loginRedirect(), C.listDevices() → {ok, devices}, C.removeDevice(id) → {ok}
+  const hasKey = () => (C.hasKey ? C.hasKey() : !!get());
+  const forget = () => (C.forget ? C.forget() : set(''));
+  const list = () => (C.listDevices ? C.listDevices() : post({ k: get(), action: 'devices' }));
+  const remove = (id) => (C.removeDevice ? C.removeDevice(id) : post({ k: get(), action: 'removeDevice', id }));
+  function showLogin(msg) {
+    if (veil && veil.dataset.login) return;
+    if (C.loginRedirect) {
+      const v = open(`<h2>${esc(C.title || 'Welcome')}</h2><p>${esc(C.loginText || 'Log in once; this phone then stays logged in.')}</p>
+        <div class="gt-err">${esc(msg || '')}</div><button class="gt-btn" type="button">${esc(C.loginButton || 'Log in')}</button>`);
+      v.dataset.login = '1';
+      v.querySelector('button').addEventListener('click', () => C.loginRedirect());
+      return;
+    }
+    const v = open(`<h2>${esc(C.title || 'Welcome')}</h2><p>Enter the family password once. This phone then stays logged in for a year.</p>
+      <form class="gt-box" style="gap:10px" autocomplete="on">
+        <label>Password<input type="password" name="pw" autocomplete="current-password" required></label>
+        <label>Name for this device<input type="text" name="nm" maxlength="40" value="${esc(guess())}"></label>
+        <div class="gt-err">${esc(msg || '')}</div>
+        <button class="gt-btn" type="submit">Log in</button>
+      </form>`);
+    v.dataset.login = '1';
+    const f = v.querySelector('form'), err = v.querySelector('.gt-err'), btn = v.querySelector('button');
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault(); btn.disabled = true; btn.textContent = 'Checking…'; err.textContent = '';
+      const j = await post({ action: 'login', password: f.pw.value, name: f.nm.value.trim() || guess() });
+      if (j.ok && j.key) { set(j.key); location.replace(location.pathname); return; }
+      err.textContent = j.error || 'Something went wrong.'; btn.disabled = false; btn.textContent = 'Log in';
+    });
+    setTimeout(() => f.pw.focus(), 50);
+  }
+
+  async function showDevices() {
+    const v = open('<h2>Devices</h2><p>Loading…</p>', true);
+    const j = await list();
+    if (!j.ok) { if (/not allowed|wrong key|log in/i.test(j.error || '')) { forget(); showLogin('Please log in again.'); } else v.querySelector('p').textContent = j.error || 'Could not load.'; return; }
+    const rows = j.devices.map((d) => `<div class="gt-dev"><b>${esc(d.name)}${d.me ? '<span class="gt-me">this one</span>' : ''}</b>
+      <small>${d.lastSeen ? 'Last used ' + esc(day(d.lastSeen)) : 'Not used yet'}${d.exp ? ' · until ' + esc(day(d.exp)) : ''}</small>
+      <button class="gt-btn red" data-id="${esc(d.id)}">Remove</button></div>`).join('');
+    v.querySelector('.gt-box').innerHTML = `<h2>Devices</h2><p>${esc(C.devicesText || 'Phones and computers logged in with the password. Removing one logs it out; it needs the password again.')}</p>
+      <div>${rows || '<p>None.</p>'}</div>
+      ${j.devices.length > 1 ? '<button class="gt-btn red" data-id="all">Remove all (this one too)</button>' : ''}
+      <button class="gt-btn ghost" data-close>Close</button>`;
+    v.addEventListener('click', async (e) => {
+      if (e.target.closest('[data-close]')) return close();
+      const b = e.target.closest('[data-id]'); if (!b) return;
+      const id = b.dataset.id, mine = id === 'all' || (j.devices.find((d) => d.id === id) || {}).me;
+      if (!confirm(id === 'all' ? 'Log out every device, this one too?' : mine ? 'Log out this device?' : 'Remove this device?')) return;
+      b.disabled = true;
+      const r = await remove(id);
+      if (!r.ok) { alert(r.error || 'Could not remove.'); b.disabled = false; return; }
+      if (mine) { forget(); close(); showLogin(); } else showDevices();
+    });
+  }
+
+  window.Gate = {
+    key: get,
+    /** call when the server answered "Not allowed" / "Wrong key" */
+    expired() { forget(); showLogin('Please log in again.'); },
+    login: showLogin,
+    devices: showDevices,
+  };
+  function boot() {
+    const link = document.createElement('button'); link.className = 'gt-link'; link.type = 'button'; link.textContent = 'Devices';
+    link.addEventListener('click', showDevices);
+    const after = C.linkAfter && document.querySelector(C.linkAfter);
+    if (after) after.after(link); else document.body.appendChild(link);
+    if (!hasKey()) showLogin();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
 </script>
 <script>
