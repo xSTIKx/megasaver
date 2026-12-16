@@ -65,6 +65,10 @@
   .sbox { position: relative; flex: 1; min-width: 180px; display: flex; }
   .sbox input.search { padding-right: 34px; min-width: 0; -webkit-appearance: none; appearance: none; }
   .sbox input.search::-webkit-search-cancel-button { display: none; }
+  /* Items search (Dec 15, Roman: "couldn't even find it"): first, full width, magnifier, every screen size. */
+  #sbox { order: -1; flex: 1 1 100%; }
+  #sbox input.search { min-height: 44px; font-size: 16px; padding-left: 40px; border-color: var(--line-strong);
+    background: var(--panel-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d08a5c' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5 21 21'/%3E%3C/svg%3E") no-repeat 13px center / 18px; }
   .sx { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; border-radius: 50%; border: 0; background: var(--line-strong); color: var(--text); font: 600 13px/22px var(--sans); padding: 0; cursor: pointer; display: none; }
   .sbox.has .sx { display: block; }
   table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
@@ -319,6 +323,34 @@
   body { touch-action: manipulation; }
   button, .chip, .kpi, .shelf, .sec-head, .more-row, .gchip, a { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   @media (pointer: coarse) { input.search, .lvl select, .bulkf select { font-size: 16px; } }
+
+  /* All screens (Dec 15): Pro, Pro Max, iPhone Duo closed (~380 wide) and open (~890 x 626), Mac.
+     Any sheet scrolls inside itself when it is taller than the screen (Duo open is short). */
+  .sheet { max-height: calc(100vh - 12px - env(safe-area-inset-top)); max-height: calc(100dvh - 12px - env(safe-area-inset-top)); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  @media (min-width: 700px) { .sheet { max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); } }
+  /* Wide screens (Duo open, iPad, Mac): 5 summary tiles in one row. */
+  @media (min-width: 760px) { .kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); } .kpi .value { font-size: 32px; } }
+  /* Wide screens: the item screen is a panel on the right; the list stays visible and tappable on the left,
+     so tapping another item just switches the panel. */
+  @media (min-width: 820px) {
+    #veil { left: auto; width: 440px; background: none; align-items: stretch; justify-content: stretch; }
+    #veil .sheet { max-width: none; max-height: none; height: 100%; border-radius: 0; border-width: 0 0 0 1px;
+      padding: calc(18px + env(safe-area-inset-top)) 20px calc(22px + env(safe-area-inset-bottom)); box-shadow: -14px 0 34px rgba(0,0,0,.45); }
+    body.side { max-width: none; margin: 0; padding-right: calc(440px + 16px + env(safe-area-inset-right)); }
+    body.side .totop { right: calc(456px + env(safe-area-inset-right)); }
+    /* The space left of the panel is phone-sized: use the phone layout there (same as max-width 640). */
+    body.side { padding-left: 12px; }
+    body.side .kpis { grid-template-columns: 1fr 1fr; gap: 10px; }
+    body.side .kpi { padding: 14px; }
+    body.side .kpi.hero { grid-column: 1 / -1; }
+    body.side .kpi .value { font-size: 30px; }
+    body.side .card { padding: 16px 14px; border-radius: 16px; }
+    body.side .date-sm { display: inline; }
+    body.side .profit-sm { display: block; }
+    body.side table { font-size: 13px; }
+    body.side .hide-sm { display: none; }
+    body.side td, body.side th { padding-left: 6px; padding-right: 6px; }
+  }
 </style>
 <meta name="theme-color" content="#111111">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -407,7 +439,7 @@
 
 <script>
 (function () {
-  const BUILD = '20261205193024';
+  const BUILD = '20261215183605';
   async function check() {
     try {
       const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
@@ -778,7 +810,7 @@ function render() {
           ${[['all', 'All'], ['stock', 'In stock'], ['listed', 'Listed'], ['sold', 'Sold'], ['old', '60+ days']].map(([k, l]) => `<button class="chip ${FILTER === k ? 'on' : ''}" data-f="${k}">${l}<span class="n">${counts[k]}</span></button>`).join('')}
           ${FILTER === 'keys' && KEYSET ? `<button class="chip on" data-f="all" aria-label="Stop showing these">${esc(KEYLABEL)}<span class="n">${ROWS.filter(matchFilter).length}</span> ×</button>` : ''}
         </div>
-        <span class="sbox ${QUERY ? 'has' : ''}" id="sbox"><input class="search" id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search: any words, any order" value="${esc(QUERY)}"><button class="sx" id="qx" aria-label="Clear search">×</button></span>
+        <span class="sbox ${QUERY ? 'has' : ''}" id="sbox"><input class="search" id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search items" value="${esc(QUERY)}"><button class="sx" id="qx" aria-label="Clear search">×</button></span>
         <select class="sort" id="grp" aria-label="Group">
           <option value="all">All groups</option>
           ${GROUPS.map((g) => `<option value="${esc(g)}" ${GROUP === g ? 'selected' : ''}>${esc(g)}</option>`).join('')}
@@ -1576,6 +1608,9 @@ document.getElementById('eSold').oninput = () => {
 };
 document.getElementById('eCancel').onclick = () => document.getElementById('veil').classList.remove('open');
 document.getElementById('veil').onclick = (e) => { if (e.target.id === 'veil') document.getElementById('veil').classList.remove('open'); };
+// Wide screens show the item screen as a right-side panel (CSS); body.side makes room for it.
+new MutationObserver(() => document.body.classList.toggle('side', document.getElementById('veil').classList.contains('open')))
+  .observe(document.getElementById('veil'), { attributes: true, attributeFilter: ['class'] });
 document.getElementById('eSave').onclick = () => {
   const btn = document.getElementById('eSave');
   const asked = document.getElementById('eAsked').value.trim();
