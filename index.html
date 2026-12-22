@@ -13,7 +13,7 @@
     --line: rgba(208,138,92,.14); --line-strong: rgba(208,138,92,.32);
     --gold: #d08a5c; --gold-soft: #f2d2bb;
     --text: #ececec; --muted: #9a9a9a; --faint: #686868;
-    --green: #52b08b; --green-dim: rgba(82,176,139,.15);
+    --green: #52b08b; --green-dim: rgba(82,176,139,.15); --earned: #52b08b;
     --red: #d4544c; --red-dim: rgba(212,84,76,.15);
     --amber: #d9a25e; --amber-dim: rgba(217,162,94,.14);
     --display: "Cormorant Garamond", Garamond, "Times New Roman", serif;
@@ -48,6 +48,10 @@
   .grid line { stroke: var(--line); stroke-width: 1; }
   .axis text { fill: var(--faint); font-size: 11px; font-family: var(--sans); }
   .bar { fill: var(--gold); }
+  .bar.earned { fill: var(--earned); }
+  .leg { display: flex; gap: 18px; margin: 2px 0 12px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+  .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 7px; background: var(--gold); }
+  .sw.earned { background: var(--earned); }
   .bar.dim { opacity: .35; }
   .hit { fill: transparent; cursor: pointer; }
   .tip { position: absolute; pointer-events: none; background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: 10px; padding: 8px 11px; font-size: 12px; color: var(--text); white-space: nowrap; transform: translate(-50%, -110%); opacity: 0; transition: opacity .12s; box-shadow: 0 8px 24px rgba(0,0,0,.45); }
@@ -329,6 +333,8 @@
   .sheet { max-height: calc(100vh - 12px - env(safe-area-inset-top)); max-height: calc(100dvh - 12px - env(safe-area-inset-top)); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
   @media (min-width: 700px) { .sheet { max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); } }
   /* Wide screens (Duo open, iPad, Mac): 5 summary tiles in one row. */
+  /* Duo open held upright: the main tile is double width, so 5 tiles fill 2 full rows (no hole). */
+  @media (min-width: 641px) and (max-width: 759px) { .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } .kpi.hero { grid-column: span 2; } }
   @media (min-width: 760px) { .kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); } .kpi .value { font-size: 32px; } }
   /* Wide screens: the item screen is a panel on the right; the list stays visible and tappable on the left,
      so tapping another item just switches the panel. */
@@ -350,6 +356,59 @@
     body.side table { font-size: 13px; }
     body.side .hide-sm { display: none; }
     body.side td, body.side th { padding-left: 6px; padding-right: 6px; }
+  }
+
+  /* Layout check (Dec 22, Roman's Duo screenshots). */
+  :root { color-scheme: dark; }
+  .kpi .value, .bidbig .big, .sheet h3 { font-variant-numeric: lining-nums tabular-nums; } /* 1023 read as "I023" */
+  .kpi .label { display: flex; justify-content: space-between; align-items: center; gap: 6px; white-space: nowrap; }
+  .kpi .go { float: none; }
+  .pill, .nw { white-space: nowrap; }
+  .chips { row-gap: 8px; }
+  .chip.act { color: var(--gold-soft); }
+  .picks { display: flex; gap: 10px; flex: 1 1 230px; min-width: 0; }
+  .picks select { flex: 1 1 0; min-width: 0; text-overflow: ellipsis; }
+  @media (min-width: 1000px) { .picks { flex: 0 1 380px; margin-left: auto; } }
+  /* Pickers: copper arrow (the iPhone's own one is black on black). */
+  select.sort, .fields select, .lvl select { -webkit-appearance: none; appearance: none; padding-right: 30px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='%23d08a5c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5l4 4 4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 10px center; background-size: 13px; }
+  .gtabs .chip { white-space: nowrap; }
+  /* Small shelves (B1, B2, B5): both lines fit. */
+  .shelf { padding: 2px 4px; gap: 1px; }
+  .shelf .code { line-height: 1.25; } .shelf .cnt { line-height: 1.3; }
+  .shelf.round .cnt { font-size: 9px; }
+  @media (min-width: 760px) {
+    body:not(.side) #whMap { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 28px; align-items: start; }
+    body:not(.side) #whMap .wh { width: 100%; max-width: none; margin: 4px 0 0; }
+    body:not(.side) #whMap .unplaced { margin-top: 4px; }
+    body:not(.side) .kpis:not(.agek) .kpi { padding: 16px 14px 14px; }
+    body:not(.side) .kpis .kpi .label { letter-spacing: .8px; }
+  }
+  @media (max-width: 400px) {
+    .gtabs .chip { padding: 7px 10px; font-size: 12px; }
+    .agek { gap: 8px; }
+    .agek .kpi { padding: 12px 9px; }
+    .agek .label { font-size: 10px; letter-spacing: .4px; }
+    .agek .note { white-space: nowrap; font-size: 10.5px; }
+  }
+  /* Duo closed: the camera strip sits over the top right corner, so "updated" stays next to the logo. */
+  @media (max-width: 400px) and (max-height: 720px) { header { justify-content: flex-start; } }
+  /* Duo open held sideways: the clock floats over the top right corner. Keep buttons and text out of it. */
+  @media (min-width: 760px) and (max-height: 720px) and (pointer: coarse) {
+    header { justify-content: flex-start; gap: 18px; }
+    body:not(.side) .sum-head { padding-right: 68px; }
+    #veil .sheet h3, #veil .sheet .meta { padding-right: 66px; }
+    #veil .sheet h3 { min-height: 53px; }
+    .totop.insheet { top: 124px; }
+  }
+  /* Slim buttons, finger-sized tap area. */
+  @media (pointer: coarse) {
+    .chip, .info, .sx, .seg button { position: relative; }
+    .sx { position: absolute; }
+    .chip::after, .info::after, .sx::after, .seg button::after { content: ""; position: absolute; inset: -5px -3px; }
+    .info::after, .sx::after { inset: -12px; }
+    .seg button::after { inset: -9px 0; }
   }
 </style>
 <meta name="theme-color" content="#111111">
@@ -439,7 +498,7 @@
 
 <script>
 (function () {
-  const BUILD = '20261215212630';
+  const BUILD = '20261222135114';
   async function check() {
     try {
       const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
@@ -582,7 +641,7 @@
       v.querySelector('button').addEventListener('click', () => C.loginRedirect());
       return;
     }
-    const v = open(`<h2>${esc(C.title || 'Welcome')}</h2><p>Enter the family password once. This phone then stays logged in for a year.</p>
+    const v = open(`<h2>${esc(C.title || 'Welcome')}</h2><p>${esc(C.passText || 'Enter the family password once. This phone then stays logged in for a year.')}</p>
       <form class="gt-box" style="gap:10px" autocomplete="on">
         <label>Password<input type="password" name="pw" autocomplete="current-password" required></label>
         <label>Name for this device<input type="text" name="nm" maxlength="40" value="${esc(guess())}"></label>
@@ -662,7 +721,6 @@ const baseShown = () => (QUERY.trim() ? 60 : 3);
 let EDIT = null;
 let GROUP = 'all';
 let GVIEW = 'have';
-let STATV = 'spent'; // Spent vs earned tab
 let AGEB = 60;   // old stock: which age bucket is shown
 let PLACES = {};
 let PRICE_CHECK = {};
@@ -802,7 +860,7 @@ function applyData(data, cached) {
   render();
   window.scrollTo(0, y);
   if (act) { const el = document.getElementById(act); el.focus(); try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) {} }
-  setSub(cached ? 'refreshing…' : 'updated ' + data.updated, !cached);
+  setSub(cached ? 'refreshing…' : 'updated ' + shortWhen(data.updated), !cached);
   if (!cached) watchFb();
 }
 
@@ -831,6 +889,11 @@ function refreshFb() {
     }
     watchFb();
   }).withFailureHandler(() => watchFb()).getDashboardData(KEY);
+}
+// "Dec 22, 1:41 PM" → "1:41 PM" when that is today.
+function shortWhen(t) {
+  const today = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ', ';
+  return String(t || '').startsWith(today) ? t.slice(today.length) : t;
 }
 function setSub(text, canTap) {
   document.getElementById('sub').innerHTML = esc(text) + (canTap ? '<span class="rf">↻</span>' : '');
@@ -926,10 +989,10 @@ function render() {
       <div class="sec-head sum-head"><span class="label">Summary${be ? INFO : ''}</span>${CHEV}</div>
       <div class="sec-body">${be ? `<div class="h2sub desc">${be.detail}</div>` : ''}<div class="kpis">
       <div class="kpi hero link" data-go="sold,profitHi"><div class="label">Total profit <span class="go">›</span></div><div class="value">${money0(profit)}</div>
-        <span class="pill ${profit >= 0 ? 'good' : 'bad'}">${profit >= 0 ? '▲ In profit' : '▼ Still recovering cost'}</span>${be ? `<div class="note">${be.line}</div>` : ''}</div>
-      <div class="kpi link" data-go="all,new"><div class="label">Total spent <span class="go">›</span></div><div class="value">${money0(spent)}</div><div class="note">Bids + 18% + $2.50 + 12% tax</div></div>
+        <span class="pill ${profit >= 0 ? 'good' : 'bad'}">${profit >= 0 ? '▲ In profit' : '▼ Recovering cost'}</span>${be ? `<div class="note">${be.line}</div>` : ''}</div>
+      <div class="kpi link" data-go="all,new"><div class="label">Total spent <span class="go">›</span></div><div class="value">${money0(spent)}</div><div class="note">Fees and tax included</div></div>
       <div class="kpi link" data-go="sold,new"><div class="label">Total earned <span class="go">›</span></div><div class="value">${money0(earned)}</div><div class="note">${soldRows.length} items sold</div></div>
-      <div class="kpi link" data-go="sold,profitHi"><div class="label">Profit on sold items <span class="go">›</span></div><div class="value">${money0(soldMargin)}</div>
+      <div class="kpi link" data-go="sold,profitHi"><div class="label">Profit on sold <span class="go">›</span></div><div class="value">${money0(soldMargin)}</div>
         <span class="pill ${soldMargin >= 0 ? 'good' : 'bad'}">${soldMargin >= 0 ? '▲' : '▼'} ${soldCost ? Math.round((soldMargin / soldCost) * 100) : 0}% on their cost</span></div>
       <div class="kpi link" data-go="stock,old"><div class="label">In stock <span class="go">›</span></div><div class="value">${unsold.length}</div><div class="note">${money0(stockCost)} at cost · ${listed.length} listed for ${money0(listedValue)}</div></div>
       </div></div>
@@ -944,8 +1007,10 @@ function render() {
         <div class="chips" id="chips">
           ${[['all', 'All'], ['stock', 'In stock'], ['listed', 'Listed'], ['sold', 'Sold'], ['old', '60+ days']].map(([k, l]) => `<button class="chip ${FILTER === k ? 'on' : ''}" data-f="${k}">${l}<span class="n">${counts[k]}</span></button>`).join('')}
           ${FILTER === 'keys' && KEYSET ? `<button class="chip on" data-f="all" aria-label="Stop showing these">${esc(KEYLABEL)}<span class="n">${ROWS.filter(matchFilter).length}</span> ×</button>` : ''}
+          <button class="chip act ${SELECT ? 'on-sel' : ''}" id="selBtn">${SELECT ? 'Done' : 'Select'}</button>
         </div>
         <span class="sbox ${QUERY ? 'has' : ''}" id="sbox"><input class="search" id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search items" value="${esc(QUERY)}"><button class="sx" id="qx" aria-label="Clear search">×</button></span>
+        <span class="picks">
         <select class="sort" id="grp" aria-label="Group">
           <option value="all">All groups</option>
           ${GROUPS.map((g) => `<option value="${esc(g)}" ${GROUP === g ? 'selected' : ''}>${esc(g)}</option>`).join('')}
@@ -954,7 +1019,7 @@ function render() {
           ${[['new', 'Newest first'], ['old', 'Oldest first'], ['profitHi', 'Profit: high → low'], ['profitLo', 'Profit: low → high'], ['costHi', 'Cost: high → low'], ['costLo', 'Cost: low → high']]
             .map(([k, l]) => `<option value="${k}" ${SORT === k ? 'selected' : ''}>${l}</option>`).join('')}
         </select>
-        <button class="chip ${SELECT ? 'on-sel' : ''}" id="selBtn">${SELECT ? 'Done' : 'Select'}</button>
+        </span>
       </div>
       <div id="tbl"></div>
       </div>
@@ -965,7 +1030,7 @@ function render() {
       <div class="sec-body">
         <div class="h2sub desc">Before bidding: type the item name (and the retail price, if the auction shows it). <b>My sales</b> looks at similar items you already sold: what they went for and how fast. <b>AI</b> asks Google's free AI for a Marketplace price, which helps for things you never sold. The target is the profit you want on what you pay. <b>Max bid</b> is the highest bid that still makes that profit after the 18% fee, $2.50 and 12% tax.</div>
         <div class="bidrow">
-          <span class="sbox ${BIDQ ? 'has' : ''}" id="bidBox"><input class="search" id="bidQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="Item name from the auction" value="${esc(BIDQ)}"><button class="sx" id="bidX" aria-label="Clear">×</button></span>
+          <span class="sbox ${BIDQ ? 'has' : ''}" id="bidBox"><input class="search" id="bidQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="Auction item name" value="${esc(BIDQ)}"><button class="sx" id="bidX" aria-label="Clear">×</button></span>
           <input class="search bidr" id="bidR" inputmode="decimal" autocomplete="off" placeholder="Retail $" value="${esc(BIDR)}">
         </div>
         <div class="bidopts">
@@ -1008,10 +1073,7 @@ function render() {
     <section ${sec('stats')} card">
       <div class="sec-head"><h2>Spent vs earned${INFO}</h2>${CHEV}</div>
       <div class="sec-body">
-        <div class="gtabs">
-          <button class="chip st ${STATV === 'spent' ? 'on' : ''}" data-v="spent">Spent</button>
-          <button class="chip st ${STATV === 'earned' ? 'on' : ''}" data-v="earned">Earned</button>
-        </div>
+        <div class="leg"><span><i class="sw spent"></i>Spent</span><span><i class="sw earned"></i>Earned</span></div>
         <div class="h2sub desc" id="statSub"></div>
         <div class="chart-wrap" id="chart"></div>
       </div>
@@ -1021,10 +1083,10 @@ function render() {
   drawChart();
   drawTable();
   // Filter chips: redraw only the list, keep the page where it is.
-  document.querySelectorAll('#chips .chip').forEach((b) => b.onclick = () => {
+  document.querySelectorAll('#chips [data-f]').forEach((b) => b.onclick = () => {
     if (FILTER === 'keys') { FILTER = b.dataset.f; SHOWN = baseShown(); KEYSET = null; rerender(); return; }
     FILTER = b.dataset.f; SHOWN = baseShown();
-    document.querySelectorAll('#chips .chip').forEach((c) => c.classList.toggle('on', c === b));
+    document.querySelectorAll('#chips [data-f]').forEach((c) => c.classList.toggle('on', c === b));
     drawTable();
     const chips = document.getElementById('chips');
     if (chips.getBoundingClientRect().top < 0) chips.scrollIntoView({ block: 'start' });
@@ -1041,11 +1103,6 @@ function render() {
     GVIEW = b.dataset.v;
     document.querySelectorAll('.gt').forEach((c) => c.classList.toggle('on', c === b));
     drawGroups();
-  });
-  document.querySelectorAll('.st').forEach((b) => b.onclick = () => {
-    STATV = b.dataset.v;
-    document.querySelectorAll('.st').forEach((c) => c.classList.toggle('on', c === b));
-    drawChart();
   });
   drawGroups(); // groups table
   document.getElementById('editGroups').onclick = openGroupsEditor;
@@ -1112,7 +1169,7 @@ function drawTable() {
     const p = r.sold != null ? r.sold - r.total : null;
     return `<tr data-k="${esc(r.key)}" class="${SELECT && SEL.has(r.key) ? 'sel' : ''}">
       <td class="muted hide-sm" style="white-space:nowrap">${fmtDate(r.date)}</td>
-      <td class="item"><div class="iname">${SELECT ? '<span class="ck"></span>' : ''}${r.sold == null ? fbBadge(r.key) : ''}${esc(r.item)}</div><div class="imeta"><span class="date-sm">${fmtDate(r.date)} · </span>${r.sold == null && r.age >= 30 ? `<span style="color:var(--amber)">${r.age} days</span> · ` : ''}Lot ${esc(r.lot)} · ${esc(r.group)}${r.spot && r.sold == null ? `<span class="spot">${esc(r.spot)}</span>` : ''}<span class="hide-sm"> · ${esc(r.invoice)}</span></div></td>
+      <td class="item"><div class="iname">${SELECT ? '<span class="ck"></span>' : ''}${r.sold == null ? fbBadge(r.key) : ''}${esc(r.item)}</div><div class="imeta"><span class="date-sm">${fmtDate(r.date)} · </span>${r.sold == null && r.age >= 30 ? `<span style="color:var(--amber)">${r.age} days</span> · ` : ''}Lot ${esc(r.lot)} · ${esc(r.group)}${r.spot && r.sold == null ? `<span class="spot">${esc(r.spot)}</span>` : ''}<span class="hide-sm"> · <span class="nw">${esc(r.invoice)}</span></span></div></td>
       <td class="num">${money(r.total)}<div class="imeta">bid ${money(r.paid)}</div></td>
       <td class="num hide-sm">${r.asked != null ? money(r.asked) : '<span class="muted">—</span>'}</td>
       <td class="num">${r.sold != null ? money(r.sold) + `<div class="imeta profit-sm"><span class="${p >= 0 ? 'pos' : 'neg'}">${p >= 0 ? '+' : ''}${money(p)}</span></div>` : `<span class="status ${st}">${st === 'listed' ? 'Listed' : 'In stock'}</span>`}</td>
@@ -1161,7 +1218,7 @@ function wireEmpty() {
   const a = document.getElementById('emAll');
   if (a) a.onclick = () => {
     FILTER = 'all'; GROUP = 'all'; SHOWN = baseShown();
-    document.querySelectorAll('#chips .chip').forEach((x) => x.classList.toggle('on', x.dataset.f === 'all'));
+    document.querySelectorAll('#chips [data-f]').forEach((x) => x.classList.toggle('on', x.dataset.f === 'all'));
     document.getElementById('grp').value = 'all';
     drawTable();
   };
@@ -1196,7 +1253,7 @@ function drawGroups() {
   if (GVIEW === 'have') {
     gs.sort((a, b) => b.items - a.items);
     const max = Math.max(...gs.map((g) => g.items));
-    html = `<table><thead><tr><th>Group</th><th class="num">Items</th><th class="num hide-sm">In stock</th><th class="num">Sold</th><th class="num hide-sm">Spent</th><th class="num">Profit on sold</th></tr></thead><tbody>` +
+    html = `<table><thead><tr><th>Group</th><th class="num">Items</th><th class="num hide-sm">In stock</th><th class="num">Sold</th><th class="num hide-sm">Spent</th><th class="num">Profit<span class="hide-sm"> on sold</span></th></tr></thead><tbody>` +
       gs.map((g) => `<tr data-g="${esc(g.name)}">
         <td class="item"><div class="iname">${esc(g.name)}${spotsOf(g.name).map((sp) => `<span class="spot">${esc(sp)}</span>`).join('')}</div><div class="bar-bg"><div class="bar-in" style="width:${(g.items / max * 100).toFixed(1)}%"></div></div></td>
         <td class="num">${g.items}</td><td class="num hide-sm">${g.stock}</td><td class="num">${g.sold}</td>
@@ -1242,7 +1299,7 @@ function drawDrops(el, tabs) {
   const list = drops();
   el.innerHTML = tabs + (list.length ? `<table><thead><tr><th>Item</th><th class="num">Asked</th><th class="num">Try</th><th></th></tr></thead><tbody>` +
     list.slice(0, DROPS_SHOWN).map(({ r, d }) => `<tr data-k="${esc(r.key)}">
-      <td class="item"><div class="iname">${esc(r.item)}</div><div class="imeta"><span class="${d.known ? '' : 'drop'}">${d.known ? 'listed' : 'bought'} ${d.days} days ago</span> · cost ${money0(r.total)}${r.spot ? `<span class="spot">${esc(r.spot)}</span>` : ''}</div></td>
+      <td class="item"><div class="iname">${esc(r.item)}</div><div class="imeta"><span class="${d.known ? '' : 'drop'}">${d.known ? 'listed' : 'bought'} ${d.days} days ago</span> · <span class="nw">cost ${money0(r.total)}${r.spot ? `<span class="spot">${esc(r.spot)}</span>` : ''}</span></div></td>
       <td class="num">${money0(r.asked)}</td>
       <td class="num"><b style="color:var(--gold-soft)">${money0(d.price)}</b><div class="imeta">−${d.pct}%${d.below ? ' · <span class="neg">below cost</span>' : ''}</div></td>
       <td class="num"><button class="chip" data-use="${esc(r.key)}" style="padding:5px 11px">Use</button></td></tr>`).join('') +
@@ -1279,7 +1336,7 @@ function drawOld() {
   const gs = Object.keys(by).sort((a, b) => by[b].n - by[a].n);
   const label = (B.find((b) => b[0] === AGEB) || B[1])[2];
   el.innerHTML = tabs + `<div class="agek">${tiles}</div>` + (gs.length ?
-    `<table><thead><tr><th>${label}, by group</th><th class="num">Spot</th><th class="num">Items</th><th class="num hide-sm">Listed</th><th class="num">Cost</th></tr></thead><tbody>` +
+    `<table><thead><tr><th>${label}<span class="hide-sm">, by group</span></th><th class="num">Spot</th><th class="num">Items</th><th class="num hide-sm">Listed</th><th class="num">Cost</th></tr></thead><tbody>` +
     gs.map((g) => `<tr data-g="${esc(g)}"><td class="item"><div class="iname">${esc(g)}</div></td><td class="num">${spotsOf(g).length ? spotsOf(g).map((sp) => `<span class="spot">${esc(sp)}</span>`).join('') : '<span class="muted">—</span>'}</td><td class="num">${by[g].n}</td><td class="num hide-sm">${by[g].listed}</td><td class="num">${money0(by[g].cost)}</td></tr>`).join('') +
     '</tbody></table>' : '<div class="muted" style="padding:12px 0">Nothing in this range.</div>');
   el.querySelectorAll('[data-b]').forEach((t) => t.onclick = () => { AGEB = Number(t.dataset.b); drawOld(); });
@@ -1464,19 +1521,14 @@ function sortOther(scope) {
 document.getElementById('gClose').onclick = closeGroupsEditor;
 document.getElementById('veil3').onclick = (e) => { if (e.target.id === 'veil3') closeGroupsEditor(); };
 
+// Spent and earned per week, side by side in one chart (Dec 22): copper = spent (left bar), green = earned (right bar).
 function drawChart() {
-  const sub = document.getElementById('statSub');
-  if (STATV === 'spent') {
-    sub.textContent = 'Total cost of everything bought each week (fees and tax included)';
-    drawWeekly('chart', ROWS.map((r) => ({ date: r.date, amount: r.total })), 'item', 'Spent by week');
-    return;
-  }
   const sold = ROWS.filter((r) => r.sold != null);
   const dated = sold.filter((r) => r.dateSold);
   const missing = sold.length - dated.length;
-  sub.textContent = 'Money from items sold each week (by date sold)' +
-    (missing ? ` · ${missing} sold item${missing === 1 ? ' has' : 's have'} no date sold and ${missing === 1 ? "isn't" : "aren't"} shown` : '');
-  drawWeekly('chart', dated.map((r) => ({ date: r.dateSold, amount: r.sold })), 'sale', 'Earned by week');
+  document.getElementById('statSub').textContent = 'Per week. Spent = everything bought that week, fees and tax included. Earned = items sold that week (by date sold). Tap a week for the numbers.' +
+    (missing ? ` ${missing} sold item${missing === 1 ? ' has' : 's have'} no date sold and ${missing === 1 ? "isn't" : "aren't"} shown.` : '');
+  drawWeekly('chart', ROWS.map((r) => ({ date: r.date, amount: r.total })), dated.map((r) => ({ date: r.dateSold, amount: r.sold })));
 }
 
 function weekStart(iso) {
@@ -1485,29 +1537,31 @@ function weekStart(iso) {
   return d.toISOString().slice(0, 10);
 }
 
-function drawWeekly(elId, entries, noun, label) {
+function drawWeekly(elId, spent, earned) {
   const el = document.getElementById(elId);
   const weeks = {};
-  entries.forEach((e) => {
+  const add = (list, kind) => list.forEach((e) => {
     if (!e.date) return;
     const k = weekStart(e.date);
-    weeks[k] = weeks[k] || { total: 0, items: 0 };
-    weeks[k].total += e.amount; weeks[k].items++;
+    const w = weeks[k] = weeks[k] || { spent: 0, earned: 0, nSpent: 0, nEarned: 0 };
+    w[kind] += e.amount; w[kind === 'spent' ? 'nSpent' : 'nEarned']++;
   });
+  add(spent, 'spent'); add(earned, 'earned');
   const keys = Object.keys(weeks).sort();
-  if (!keys.length) { el.innerHTML = '<div class="muted" style="padding:24px 0">Nothing to show yet. Add a date sold to see weekly earnings.</div>'; return; }
+  if (!keys.length) { el.innerHTML = '<div class="muted" style="padding:24px 0">Nothing to show yet.</div>'; return; }
   // fill empty weeks so time reads honestly
   const all = [];
   for (let d = new Date(keys[0] + 'T12:00:00'); d <= new Date(keys[keys.length - 1] + 'T12:00:00'); d.setDate(d.getDate() + 7)) {
     const k = d.toISOString().slice(0, 10);
-    all.push({ k, ...(weeks[k] || { total: 0, items: 0 }) });
+    all.push({ k, ...(weeks[k] || { spent: 0, earned: 0, nSpent: 0, nEarned: 0 }) });
   }
   const W = el.clientWidth || 800, H = 220, padL = 46, padB = 26, padT = 10;
-  const max = Math.max(...all.map((w) => w.total));
+  const max = Math.max(...all.map((w) => Math.max(w.spent, w.earned)));
   const step = niceStep(max / 4);
   const top = Math.ceil(max / step) * step || 1;
   const bw = (W - padL) / all.length;
-  const barW = Math.max(4, Math.min(38, bw - 2));
+  const gap = bw < 18 ? 1 : 2;
+  const barW = Math.max(2, Math.min(20, (bw * 0.82 - gap) / 2));
   const y = (v) => padT + (H - padT - padB) * (1 - v / top);
   let g = '<g class="grid">';
   for (let v = 0; v <= top + 0.001; v += step) g += `<line x1="${padL}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/>`;
@@ -1516,26 +1570,29 @@ function drawWeekly(elId, entries, noun, label) {
   const every = Math.ceil(all.length / Math.max(1, Math.floor((W - padL) / 70)));
   all.forEach((w, i) => { if (i % every === 0) g += `<text x="${padL + bw * i + bw / 2}" y="${H - 6}" text-anchor="middle">${new Date(w.k + 'T12:00:00').toLocaleDateString('en-CA', { month: 'short', day: 'numeric' })}</text>`; });
   g += '</g>';
+  const bar = (i, kind, x, v) => {
+    const h = Math.max(0, y(0) - y(v));
+    if (h <= 0) return '';
+    const r = Math.min(4, barW / 2, h);
+    return `<path class="bar ${kind}" data-i="${i}" d="M${x},${y(0)} V${y(v) + r} Q${x},${y(v)} ${x + r},${y(v)} H${x + barW - r} Q${x + barW},${y(v)} ${x + barW},${y(v) + r} V${y(0)} Z"/>`;
+  };
   let bars = '';
   all.forEach((w, i) => {
-    const x = padL + bw * i + (bw - barW) / 2;
-    const h = Math.max(0, y(0) - y(w.total));
-    if (h > 0) {
-      const r = Math.min(4, barW / 2, h);
-      bars += `<path class="bar" data-i="${i}" d="M${x},${y(0)} V${y(w.total) + r} Q${x},${y(w.total)} ${x + r},${y(w.total)} H${x + barW - r} Q${x + barW},${y(w.total)} ${x + barW},${y(w.total) + r} V${y(0)} Z"/>`;
-    }
+    const mid = padL + bw * i + bw / 2;
+    bars += bar(i, 'spent', mid - gap / 2 - barW, w.spent) + bar(i, 'earned', mid + gap / 2, w.earned);
     bars += `<rect class="hit" data-i="${i}" x="${padL + bw * i}" y="${padT}" width="${bw}" height="${H - padT - padB}"/>`;
   });
-  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${label}">${g}${bars}</svg><div class="tip"></div>`;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Spent and earned by week">${g}${bars}</svg><div class="tip"></div>`;
   const tip = el.querySelector('.tip');
+  const row = (kind, label, v, n, noun) => `<br><i class="sw ${kind}"></i>${label} <b>${money0(v)}</b> <span class="m">· ${n} ${noun}${n === 1 ? '' : 's'}</span>`;
   el.querySelectorAll('.hit').forEach((h) => {
     const show = () => {
       const w = all[h.dataset.i];
       el.querySelectorAll('.bar').forEach((b) => b.classList.toggle('dim', b.dataset.i !== h.dataset.i));
-      tip.innerHTML = `<span class="m">Week of ${fmtDate(w.k)}</span><br><b>${money(w.total)}</b> <span class="m">· ${w.items} ${noun}${w.items === 1 ? '' : 's'}</span>`;
-      const bx = Number(h.getAttribute('x')) + bw / 2;
-      tip.style.left = Math.min(Math.max(bx, 90), W - 90) + 'px';
-      tip.style.top = y(w.total) + 'px';
+      tip.innerHTML = `<span class="m">Week of ${fmtDate(w.k)}</span>` + row('spent', 'Spent', w.spent, w.nSpent, 'item') + row('earned', 'Earned', w.earned, w.nEarned, 'sale');
+      const bx = Number(h.getAttribute('x')) + bw / 2, half = tip.offsetWidth / 2;
+      tip.style.left = Math.min(Math.max(bx, half), W - half) + 'px';
+      tip.style.top = Math.max(y(Math.max(w.spent, w.earned)), 62) + 'px';
       tip.style.opacity = 1;
     };
     h.onmouseenter = show; h.ontouchstart = show;
@@ -2232,7 +2289,9 @@ document.getElementById('eRemove').onclick = () => {
     .removeItem(KEY, row.key, 'Removed in dashboard');
 };
 
-window.addEventListener('resize', () => { if (ROWS.length) drawChart(); });
+// Fold / unfold, rotate, or the item panel opening changes the width: redraw the chart to fit.
+let appW = 0;
+new ResizeObserver(() => { const w = document.getElementById('app').clientWidth; if (w !== appW) { appW = w; if (ROWS.length) drawChart(); } }).observe(document.getElementById('app'));
 load();
 </script>
 </body>
