@@ -368,7 +368,7 @@
   .chip.act { color: var(--gold-soft); }
   .picks { display: flex; gap: 10px; flex: 1 1 230px; min-width: 0; }
   .picks select { flex: 1 1 0; min-width: 0; text-overflow: ellipsis; }
-  @media (min-width: 1000px) { .picks { flex: 0 1 380px; margin-left: auto; } }
+  @media (min-width: 1000px) { .picks { flex: 0 1 380px; } }
   /* Pickers: copper arrow (the iPhone's own one is black on black). */
   select.sort, .fields select, .lvl select { -webkit-appearance: none; appearance: none; padding-right: 30px;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='%23d08a5c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5l4 4 4-4'/%3E%3C/svg%3E");
@@ -392,15 +392,57 @@
     .agek .label { font-size: 10px; letter-spacing: .4px; }
     .agek .note { white-space: nowrap; font-size: 10.5px; }
   }
-  /* Duo closed: the camera strip sits over the top right corner, so "updated" stays next to the logo. */
-  @media (max-width: 400px) and (max-height: 720px) { header { justify-content: flex-start; } }
   /* Duo open held sideways: the clock floats over the top right corner. Keep buttons and text out of it. */
   @media (min-width: 760px) and (max-height: 720px) and (pointer: coarse) {
-    header { justify-content: flex-start; gap: 18px; }
-    body:not(.side) .sum-head { padding-right: 68px; }
     #veil .sheet h3, #veil .sheet .meta { padding-right: 66px; }
     #veil .sheet h3 { min-height: 53px; }
     .totop.insheet { top: 124px; }
+  }
+  /* Dec 22 (Roman): nothing to tap or read near / behind the Duo clock, and cards keep the full width.
+     So on every screen: "updated" next to the logo, fold arrows next to their titles, buttons and numbers on the left. */
+  header { justify-content: flex-start; gap: 18px; }
+  .sec-head { justify-content: flex-start; }
+  .kpi .label { justify-content: flex-start; }
+  .pcheck { flex-wrap: wrap; } .pcheck .chip, .dropline .chip, .lst-price .chip { margin-left: 0; }
+  .bidopts .seg + .seg { margin-left: 0; }
+  .gtabs .edit-g { margin-left: 0; }
+  .sim { justify-content: flex-start; } .sim .num { order: -1; min-width: 74px; }
+  #sbox.has .sx { right: auto; left: 10px; } #sbox.has input.search { background-image: none; padding-right: 13px; }
+  /* Narrow screens: a table row = the name, and under it the numbers from the left (no columns on the right edge). */
+  @media (max-width: 759px) {
+    table, tbody { display: block; } thead { display: none; }
+    tbody tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; padding: 10px 6px; border-bottom: 1px solid var(--line); }
+    td { display: block; padding: 0; border: 0; } td.item { flex: 1 0 100%; max-width: none; }
+    td.num { text-align: left; } td.num .imeta { display: inline; margin: 0 0 0 6px; }
+    td[data-l]::before { content: attr(data-l) " "; color: var(--muted); font-size: 12px; }
+    .hide-sm { display: none; } .date-sm { display: inline; } .profit-sm { display: inline; }
+  }
+  @media (min-width: 820px) {
+    body.side table, body.side tbody { display: block; } body.side thead { display: none; }
+    body.side tbody tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; padding: 10px 6px; border-bottom: 1px solid var(--line); }
+    body.side td { display: block; padding: 0; border: 0; } body.side td.item { flex: 1 0 100%; max-width: none; }
+    body.side td.num { text-align: left; } body.side td.num .imeta { display: inline; margin: 0 0 0 6px; }
+    body.side td[data-l]::before { content: attr(data-l) " "; color: var(--muted); font-size: 12px; }
+    body.side .hide-sm { display: none; } body.side .date-sm { display: inline; } body.side .profit-sm { display: inline; }
+  }
+  /* Duo closed (466 x 678): the clock covers the last ~76 px on the right, 167 px down. */
+  @media (max-width: 599px) and (max-height: 760px) {
+    .chips { padding-right: 58px; } .picks, #tbl td.item, #oldBody td.item { padding-right: 62px; }
+    .bidrow { flex-wrap: wrap; } .bidrow .sbox { flex: 1 0 100%; } .bidrow input.bidr { flex: 0 0 130px; }
+    .veil .sheet, #veil .sheet { max-height: calc(100dvh - 176px); }
+    .totop.insheet { top: 190px; }
+  }
+  /* Duo open upright (669 x 951): clock over the last ~117 px, 69 px down. */
+  @media (min-width: 600px) and (max-width: 700px) {
+    .chips, .picks, #tbl td.item, #oldBody td.item { padding-right: 104px; }
+    .bidrow { flex-wrap: wrap; } .bidrow .sbox { flex: 1 0 100%; } .bidrow input.bidr { flex: 0 0 130px; }
+  }
+  /* Duo open sideways (951 x 669): same corner; the last column stops before it. */
+  @media (min-width: 760px) and (max-width: 1000px) and (min-height: 501px) and (max-height: 760px) {
+    body:not(.side) .card table th:last-child, body:not(.side) .card table td:last-child { padding-right: 64px; }
+    body:not(.side) .picks { padding-right: 58px; }
+    #veil .sheet h3 { padding-right: 76px; min-height: 104px; } #veil .sheet .meta { padding-right: 76px; }
+    body:not(.side) .bidrow input.bidr { order: -1; }
   }
   /* Slim buttons, finger-sized tap area. */
   @media (pointer: coarse) {
@@ -498,7 +540,7 @@
 
 <script>
 (function () {
-  const BUILD = '20261222135114';
+  const BUILD = '20261222152124';
   async function check() {
     try {
       const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
@@ -1170,9 +1212,9 @@ function drawTable() {
     return `<tr data-k="${esc(r.key)}" class="${SELECT && SEL.has(r.key) ? 'sel' : ''}">
       <td class="muted hide-sm" style="white-space:nowrap">${fmtDate(r.date)}</td>
       <td class="item"><div class="iname">${SELECT ? '<span class="ck"></span>' : ''}${r.sold == null ? fbBadge(r.key) : ''}${esc(r.item)}</div><div class="imeta"><span class="date-sm">${fmtDate(r.date)} · </span>${r.sold == null && r.age >= 30 ? `<span style="color:var(--amber)">${r.age} days</span> · ` : ''}Lot ${esc(r.lot)} · ${esc(r.group)}${r.spot && r.sold == null ? `<span class="spot">${esc(r.spot)}</span>` : ''}<span class="hide-sm"> · <span class="nw">${esc(r.invoice)}</span></span></div></td>
-      <td class="num">${money(r.total)}<div class="imeta">bid ${money(r.paid)}</div></td>
+      <td class="num" data-l="Cost">${money(r.total)}<div class="imeta">bid ${money(r.paid)}</div></td>
       <td class="num hide-sm">${r.asked != null ? money(r.asked) : '<span class="muted">—</span>'}</td>
-      <td class="num">${r.sold != null ? money(r.sold) + `<div class="imeta profit-sm"><span class="${p >= 0 ? 'pos' : 'neg'}">${p >= 0 ? '+' : ''}${money(p)}</span></div>` : `<span class="status ${st}">${st === 'listed' ? 'Listed' : 'In stock'}</span>`}</td>
+      <td class="num"${r.sold != null ? ' data-l="Sold"' : ''}>${r.sold != null ? money(r.sold) + `<div class="imeta profit-sm"><span class="${p >= 0 ? 'pos' : 'neg'}">${p >= 0 ? '+' : ''}${money(p)}</span></div>` : `<span class="status ${st}">${st === 'listed' ? 'Listed' : 'In stock'}</span>`}</td>
       <td class="num hide-sm">${p == null ? '<span class="muted">—</span>' : `<span class="${p >= 0 ? 'pos' : 'neg'}">${p >= 0 ? '+' : ''}${money(p)}</span>`}</td>
     </tr>`;
   }).join('');
@@ -1256,9 +1298,9 @@ function drawGroups() {
     html = `<table><thead><tr><th>Group</th><th class="num">Items</th><th class="num hide-sm">In stock</th><th class="num">Sold</th><th class="num hide-sm">Spent</th><th class="num">Profit<span class="hide-sm"> on sold</span></th></tr></thead><tbody>` +
       gs.map((g) => `<tr data-g="${esc(g.name)}">
         <td class="item"><div class="iname">${esc(g.name)}${spotsOf(g.name).map((sp) => `<span class="spot">${esc(sp)}</span>`).join('')}</div><div class="bar-bg"><div class="bar-in" style="width:${(g.items / max * 100).toFixed(1)}%"></div></div></td>
-        <td class="num">${g.items}</td><td class="num hide-sm">${g.stock}</td><td class="num">${g.sold}</td>
+        <td class="num" data-l="Items">${g.items}</td><td class="num hide-sm">${g.stock}</td><td class="num" data-l="Sold">${g.sold}</td>
         <td class="num hide-sm">${money0(g.cost)}</td>
-        <td class="num">${g.sold ? `<span class="${g.profit >= 0 ? 'pos' : 'neg'}">${g.profit >= 0 ? '+' : ''}${money0(g.profit)}</span>` : '<span class="muted">—</span>'}</td></tr>`).join('') +
+        <td class="num" data-l="Profit">${g.sold ? `<span class="${g.profit >= 0 ? 'pos' : 'neg'}">${g.profit >= 0 ? '+' : ''}${money0(g.profit)}</span>` : '<span class="muted">—</span>'}</td></tr>`).join('') +
       '</tbody></table>';
   } else {
     const ranked = gs.filter((g) => g.sold > 0).sort((a, b) =>
@@ -1268,8 +1310,8 @@ function drawGroups() {
       `<table><thead><tr><th>Group</th><th class="num">Days to sell</th><th class="num">Sold</th><th class="num hide-sm">Earned</th></tr></thead><tbody>` +
       ranked.map((g) => `<tr data-g="${esc(g.name)}">
         <td class="item"><div class="iname">${esc(g.name)}</div></td>
-        <td class="num">${g.med == null ? '<span class="muted">no dates</span>' : Math.round(g.med) + (Math.round(g.med) === 1 ? ' day' : ' days')}</td>
-        <td class="num">${Math.round(g.rate * 100)}%<div class="imeta">${g.sold} of ${g.items}</div></td>
+        <td class="num" data-l="Days to sell">${g.med == null ? '<span class="muted">no dates</span>' : Math.round(g.med) + (Math.round(g.med) === 1 ? ' day' : ' days')}</td>
+        <td class="num" data-l="Sold">${Math.round(g.rate * 100)}%<div class="imeta">${g.sold} of ${g.items}</div></td>
         <td class="num hide-sm">${money0(g.earned)}</td></tr>`).join('') +
       `</tbody></table><div class="gnote desc">Days to sell = typical time from buying to selling (middle value). Based on ${dated} sold item${dated === 1 ? '' : 's'} with a date sold; groups with no sales aren't listed.</div>`;
   }
@@ -1300,8 +1342,8 @@ function drawDrops(el, tabs) {
   el.innerHTML = tabs + (list.length ? `<table><thead><tr><th>Item</th><th class="num">Asked</th><th class="num">Try</th><th></th></tr></thead><tbody>` +
     list.slice(0, DROPS_SHOWN).map(({ r, d }) => `<tr data-k="${esc(r.key)}">
       <td class="item"><div class="iname">${esc(r.item)}</div><div class="imeta"><span class="${d.known ? '' : 'drop'}">${d.known ? 'listed' : 'bought'} ${d.days} days ago</span> · <span class="nw">cost ${money0(r.total)}${r.spot ? `<span class="spot">${esc(r.spot)}</span>` : ''}</span></div></td>
-      <td class="num">${money0(r.asked)}</td>
-      <td class="num"><b style="color:var(--gold-soft)">${money0(d.price)}</b><div class="imeta">−${d.pct}%${d.below ? ' · <span class="neg">below cost</span>' : ''}</div></td>
+      <td class="num" data-l="Asked">${money0(r.asked)}</td>
+      <td class="num" data-l="Try"><b style="color:var(--gold-soft)">${money0(d.price)}</b><div class="imeta">−${d.pct}%${d.below ? ' · <span class="neg">below cost</span>' : ''}</div></td>
       <td class="num"><button class="chip" data-use="${esc(r.key)}" style="padding:5px 11px">Use</button></td></tr>`).join('') +
     `</tbody></table>${list.length > DROPS_SHOWN ? `<div class="more-row"><button class="chip more" id="dropMore">Show more (${list.length - DROPS_SHOWN} left)</button></div>` : ''}`
     : '<div class="muted" style="padding:12px 0">No price drops to suggest right now.</div>');
@@ -1337,7 +1379,7 @@ function drawOld() {
   const label = (B.find((b) => b[0] === AGEB) || B[1])[2];
   el.innerHTML = tabs + `<div class="agek">${tiles}</div>` + (gs.length ?
     `<table><thead><tr><th>${label}<span class="hide-sm">, by group</span></th><th class="num">Spot</th><th class="num">Items</th><th class="num hide-sm">Listed</th><th class="num">Cost</th></tr></thead><tbody>` +
-    gs.map((g) => `<tr data-g="${esc(g)}"><td class="item"><div class="iname">${esc(g)}</div></td><td class="num">${spotsOf(g).length ? spotsOf(g).map((sp) => `<span class="spot">${esc(sp)}</span>`).join('') : '<span class="muted">—</span>'}</td><td class="num">${by[g].n}</td><td class="num hide-sm">${by[g].listed}</td><td class="num">${money0(by[g].cost)}</td></tr>`).join('') +
+    gs.map((g) => `<tr data-g="${esc(g)}"><td class="item"><div class="iname">${esc(g)}</div></td><td class="num" data-l="Spot">${spotsOf(g).length ? spotsOf(g).map((sp) => `<span class="spot">${esc(sp)}</span>`).join('') : '<span class="muted">—</span>'}</td><td class="num" data-l="Items">${by[g].n}</td><td class="num hide-sm">${by[g].listed}</td><td class="num" data-l="Cost">${money0(by[g].cost)}</td></tr>`).join('') +
     '</tbody></table>' : '<div class="muted" style="padding:12px 0">Nothing in this range.</div>');
   el.querySelectorAll('[data-b]').forEach((t) => t.onclick = () => { AGEB = Number(t.dataset.b); drawOld(); });
   el.querySelectorAll('tr[data-g]').forEach((tr) => tr.onclick = () => goItems(AGEB >= 60 ? 'old' : 'stock', 'old', tr.dataset.g));
