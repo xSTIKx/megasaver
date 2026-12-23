@@ -541,7 +541,7 @@
 
 <script>
 (function () {
-  const BUILD = '20261223113342';
+  const BUILD = '20261223121145';
   async function check() {
     try {
       const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
@@ -1184,10 +1184,11 @@ function searchToTop(instant) {
 }
 // Phones, search bar tapped or typed in: go up at once, and again a moment later (iOS moves the page its own way then).
 // Moving the page by finger stops it.
-let REFOCUS = false, liftEnd = null;
+let REFOCUS = false, liftEnd = null, FINGER = false;
 function liftSearch(q) {
   if (!matchMedia('(pointer: coarse)').matches) return;
   if (liftEnd) liftEnd();
+  FINGER = false;
   const vv = window.visualViewport;
   const again = () => { if (document.activeElement === q) searchToTop(true); };
   const timers = [150, 350, 600].map((ms) => setTimeout(again, ms)).concat(setTimeout(() => liftEnd && liftEnd(), 900));
@@ -1196,6 +1197,17 @@ function liftSearch(q) {
   window.addEventListener('touchmove', liftEnd, { passive: true });
   searchToTop(true);
 }
+
+// Page moved by finger until the search bar is off the screen (or behind the keyboard): close the keyboard. Typing into a bar
+// that can't be seen makes iOS jump to it by itself, which flickered (Roman, Dec 23). The text and the results stay.
+window.addEventListener('touchmove', () => { FINGER = matchMedia('(pointer: coarse)').matches; }, { passive: true });
+window.addEventListener('scroll', () => {
+  const q = document.activeElement;
+  if (!FINGER || !q || q.id !== 'q') return;
+  const r = q.getBoundingClientRect(), vv = window.visualViewport;
+  const top = vv ? vv.offsetTop : 0, bottom = top + (vv ? vv.height : window.innerHeight);
+  if (r.bottom < top || r.top > bottom) q.blur();
+}, { passive: true });
 
 // Numbers on the filter chips = how many items each one shows with the search and group picked now.
 // Close matches count only when no item at all has every word.
