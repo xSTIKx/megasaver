@@ -540,7 +540,7 @@
 
 <script>
 (function () {
-  const BUILD = '20261222152124';
+  const BUILD = '20261222200053';
   async function check() {
     try {
       const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
@@ -1022,7 +1022,7 @@ function render() {
   const listedValue = listed.reduce((a, r) => a + r.asked, 0);
   const soldMargin = earned - soldCost;
 
-  const counts = { all: ROWS.length, stock: unsold.length, listed: listed.length, sold: soldRows.length, old: unsold.filter((r) => r.age >= 60).length };
+  const counts = chipCounts();
   const be = breakEven(profit);
   document.body.classList.toggle('selecting', SELECT);
 
@@ -1047,8 +1047,8 @@ function render() {
       <div class="pcheck"><span id="pcStatus">${priceCheckText()}</span><button class="chip" id="pcBtn" ${PRICE_CHECK.requested ? 'disabled' : ''}>${PRICE_CHECK.requested ? 'Requested' : 'Check new prices'}</button></div>
       <div class="toolbar">
         <div class="chips" id="chips">
-          ${[['all', 'All'], ['stock', 'In stock'], ['listed', 'Listed'], ['sold', 'Sold'], ['old', '60+ days']].map(([k, l]) => `<button class="chip ${FILTER === k ? 'on' : ''}" data-f="${k}">${l}<span class="n">${counts[k]}</span></button>`).join('')}
-          ${FILTER === 'keys' && KEYSET ? `<button class="chip on" data-f="all" aria-label="Stop showing these">${esc(KEYLABEL)}<span class="n">${ROWS.filter(matchFilter).length}</span> ×</button>` : ''}
+          ${[['all', 'All'], ['stock', 'In stock'], ['listed', 'Listed'], ['sold', 'Sold'], ['old', '60+ days']].map(([k, l]) => `<button class="chip ${FILTER === k ? 'on' : ''}" data-f="${k}">${l}<span class="n" data-n="${k}">${counts[k]}</span></button>`).join('')}
+          ${FILTER === 'keys' && KEYSET ? `<button class="chip on" data-f="all" aria-label="Stop showing these">${esc(KEYLABEL)}<span class="n" data-n="keys">${counts.keys}</span> ×</button>` : ''}
           <button class="chip act ${SELECT ? 'on-sel' : ''}" id="selBtn">${SELECT ? 'Done' : 'Select'}</button>
         </div>
         <span class="sbox ${QUERY ? 'has' : ''}" id="sbox"><input class="search" id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search items" value="${esc(QUERY)}"><button class="sx" id="qx" aria-label="Clear search">×</button></span>
@@ -1163,12 +1163,25 @@ function render() {
   updBang();
 }
 
-function matchFilter(r) {
-  if (FILTER === 'all') return true;
-  if (FILTER === 'keys') return !!KEYSET && KEYSET.has(r.key) && (!KEYTEST || KEYTEST(r)); // fixed ones drop off right away
-  if (FILTER === 'stock') return r.sold == null;          // everything not sold yet (incl. listed)
-  if (FILTER === 'listed') return r.sold == null && r.asked != null;
-  if (FILTER === 'old') return r.sold == null && r.age >= 60;
+// Numbers on the filter chips = how many items each one shows with the search and group picked now.
+// Close matches count only when no item at all has every word.
+function chipCounts() {
+  const found = searchRows(ROWS.filter((r) => GROUP === 'all' || r.group === GROUP), QUERY).list;
+  const n = {};
+  ['all', 'stock', 'listed', 'sold', 'old', 'keys'].forEach((k) => { n[k] = found.filter((r) => matchFilter(r, k)).length; });
+  return n;
+}
+function updChips() {
+  const n = chipCounts();
+  document.querySelectorAll('#chips [data-n]').forEach((el) => { el.textContent = n[el.dataset.n]; });
+}
+
+function matchFilter(r, f = FILTER) {
+  if (f === 'all') return true;
+  if (f === 'keys') return !!KEYSET && KEYSET.has(r.key) && (!KEYTEST || KEYTEST(r)); // fixed ones drop off right away
+  if (f === 'stock') return r.sold == null;          // everything not sold yet (incl. listed)
+  if (f === 'listed') return r.sold == null && r.asked != null;
+  if (f === 'old') return r.sold == null && r.age >= 60;
   return r.sold != null;                                    // sold
 }
 
@@ -1202,6 +1215,7 @@ function goItems(filter, sort, group) {
 }
 
 function drawTable() {
+  updChips();
   const base = ROWS.filter((r) => matchFilter(r) && (GROUP === 'all' || r.group === GROUP));
   const found = searchRows(base, QUERY);
   const list = found.list;
