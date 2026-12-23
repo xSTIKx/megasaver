@@ -540,7 +540,7 @@
 
 <script>
 (function () {
-  const BUILD = '20261223102537';
+  const BUILD = '20261223110312';
   async function check() {
     try {
       const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
@@ -901,7 +901,7 @@ function applyData(data, cached) {
   const y = window.scrollY;
   render();
   window.scrollTo(0, y);
-  if (act) { const el = document.getElementById(act); el.focus(); try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) {} }
+  if (act) { const el = document.getElementById(act); REFOCUS = true; el.focus(); REFOCUS = false; try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) {} }
   setSub(cached ? 'refreshing…' : 'updated ' + shortWhen(data.updated), !cached);
   if (!cached) watchFb();
 }
@@ -1156,6 +1156,9 @@ function render() {
   const redraw = () => { QUERY = q.value; box.classList.toggle('has', !!QUERY); SHOWN = baseShown(); drawTable(); };
   // Phones: the keyboard covers the results, so typing moves the search bar to the top of the screen.
   q.oninput = () => { redraw(); if (QUERY.trim() && matchMedia('(pointer: coarse)').matches) searchToTop(); };
+  // Tapping it does the same, also when it already has the keyboard (page moved by hand). Not when fresh data puts the cursor back.
+  q.onfocus = () => { if (!REFOCUS) liftSearch(q); };
+  q.onclick = () => liftSearch(q);
   const clear = () => { q.value = ''; redraw(); };
   document.getElementById('qx').onclick = () => { clear(); q.focus(); };
   q.onkeydown = (e) => {
@@ -1170,11 +1173,25 @@ function render() {
 }
 
 // Items search bar to the top of the screen (below the clock, see scroll-margin-top), unless it is there already.
-function searchToTop() {
+function searchToTop(instant) {
   const box = document.getElementById('sbox');
   if (!box) return;
   const off = box.getBoundingClientRect().top - (parseFloat(getComputedStyle(box).scrollMarginTop) || 0);
-  if (Math.abs(off) > 4) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (Math.abs(off) > 4) box.scrollIntoView({ behavior: instant === true ? 'auto' : 'smooth', block: 'start' });
+}
+// Phones, search bar tapped: go up at once, and again while the keyboard opens (iOS then moves the page its own way).
+// Moving the page by finger stops it.
+let REFOCUS = false, liftEnd = null;
+function liftSearch(q) {
+  if (!matchMedia('(pointer: coarse)').matches) return;
+  if (liftEnd) liftEnd();
+  const vv = window.visualViewport;
+  const again = () => { if (document.activeElement === q) searchToTop(true); };
+  const timers = [150, 350, 600].map((ms) => setTimeout(again, ms)).concat(setTimeout(() => liftEnd && liftEnd(), 900));
+  liftEnd = () => { timers.forEach(clearTimeout); if (vv) vv.removeEventListener('resize', again); window.removeEventListener('touchmove', liftEnd); liftEnd = null; };
+  if (vv) vv.addEventListener('resize', again);
+  window.addEventListener('touchmove', liftEnd, { passive: true });
+  searchToTop(true);
 }
 
 // Numbers on the filter chips = how many items each one shows with the search and group picked now.
