@@ -541,7 +541,7 @@
 
 <script>
 (function () {
-  const BUILD = '20261223111345';
+  const BUILD = '20261223113342';
   async function check() {
     try {
       const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
@@ -1156,7 +1156,9 @@ function render() {
   const box = document.getElementById('sbox');
   const redraw = () => { QUERY = q.value; box.classList.toggle('has', !!QUERY); SHOWN = baseShown(); drawTable(); };
   // Phones: the keyboard covers the results, so typing moves the search bar to the top of the screen.
-  q.oninput = () => { redraw(); if (QUERY.trim() && matchMedia('(pointer: coarse)').matches) searchToTop(); };
+  // Before the letter lands (else iOS makes its own jump to a bar that is off the screen), and again after it.
+  q.addEventListener('beforeinput', () => liftSearch(q));
+  q.oninput = () => { redraw(); if (QUERY.trim()) liftSearch(q); };
   // Tapping it does the same, also when it already has the keyboard (page moved by hand). Not when fresh data puts the cursor back.
   q.onfocus = () => { if (!REFOCUS) liftSearch(q); };
   q.onclick = () => liftSearch(q);
@@ -1180,7 +1182,7 @@ function searchToTop(instant) {
   const off = box.getBoundingClientRect().top - (parseFloat(getComputedStyle(box).scrollMarginTop) || 0);
   if (Math.abs(off) > 4) box.scrollIntoView({ behavior: instant === true ? 'auto' : 'smooth', block: 'start' });
 }
-// Phones, search bar tapped: go up at once, and again while the keyboard opens (iOS then moves the page its own way).
+// Phones, search bar tapped or typed in: go up at once, and again a moment later (iOS moves the page its own way then).
 // Moving the page by finger stops it.
 let REFOCUS = false, liftEnd = null;
 function liftSearch(q) {
