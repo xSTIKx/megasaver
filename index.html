@@ -466,10 +466,13 @@
     #veil .sheet h3 { padding-right: 76px; min-height: 104px; } #veil .sheet .meta { padding-right: 76px; }
     body:not(.side) .bidrow input.bidr { order: -1; }
   }
-  /* Typing in a pop-up (phones, set in JS): it uses exactly the part of the screen the keyboard leaves free (--vt / --kb). */
-  .veil.typing { padding-top: var(--vt, 0px); padding-bottom: var(--kb, 0px); }
-  .veil.typing .sheet, #veil.typing .sheet { max-height: 100%; }
-  #veil.typing .sheet { height: 100%; } #veil.typing .sheet::after { content: ""; display: block; height: 60vh; }
+  /* Typing in a pop-up (phones, set in JS): it uses the whole height; --kb = what the keyboard hides. */
+  /* It reaches down behind the keyboard, so the page never shows between the two (Roman's video, Dec 25). */
+  .veil.typing .sheet, #veil.typing .sheet { max-height: 100%; box-shadow: 0 40vh 0 var(--panel); }
+  .veil.typing .sheet::after { content: ""; display: block; height: var(--kb, 0px); }
+  #veil.typing .sheet::after { height: 100vh; }
+  /* A pop-up is open: the page behind it stays still (the side panel on wide screens leaves the list usable). */
+  html.lock { overflow: hidden; overscroll-behavior: none; }
   body.typing .totop { display: none; }
   #veil .fields { scroll-margin-top: calc(10px + env(safe-area-inset-top)); }
   @media (min-width: 600px) and (max-width: 700px) { #veil .fields { scroll-margin-top: 10px; } }
@@ -616,7 +619,7 @@
 
 <script>
 (function () {
-  const BUILD = '20261225112358';
+  const BUILD = '20261225125205';
   async function check() {
     try {
       const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
@@ -1310,76 +1313,127 @@ function lift(q, go) {
   go();
 }
 
-// Every box that opens the keyboard (search, max bid, item prices, packages, groups, sold together): moved by finger until
-// it is off the screen (or behind the keyboard) = the keyboard closes. Typing into a box that can't be seen makes iOS jump
-// to it by itself, which flickered (Roman, Dec 23). What was typed stays.
+// Every box that opens the keyboard: a swipe closes it, what was typed stays.
+// Search / max bid: moved by finger until the box is off the screen. Typing into a box that can't be seen makes iOS jump
+// to it by itself, which flickered (Roman, Dec 23). Groups: the same, or one long swipe.
+// Other pop-ups (item, sold together): the swipe only closes the keyboard, it doesn't scroll. The window goes back to where
+// it was before the tap (Roman's videos, Dec 25: scrolling AND closing in one move left it at a random place).
 const isTyping = (el) => !!el && el.tagName === 'INPUT' && !/^(checkbox|radio|date|button)$/.test(el.type);
 let TOUCH = null, LAST_TOUCH = 0, OWN_BLUR = false; // OWN_BLUR: closed by this page, not by the ✓ on the keyboard
 function hideKeyboard() { const a = document.activeElement; if (!a) return; OWN_BLUR = true; a.blur(); OWN_BLUR = false; }
 window.addEventListener('touchstart', (e) => {
   LAST_TOUCH = Date.now();
-  TOUCH = { y: e.touches[0].clientY };
+  const f = e.touches[0], a = document.activeElement;
+  TOUCH = { x: f.clientX, y: f.clientY, t: Date.now(), hold: isTouch() && isTyping(a) && !!a.closest('.veil.open:not(#veil3)') };
 }, { passive: true, capture: true });
 window.addEventListener('touchmove', (e) => {
   FINGER = isTouch();
   const a = document.activeElement;
   if (!FINGER || !TOUCH || !isTyping(a) || !a.closest('.veil.open')) return;
-  // In a pop-up one long swipe up or down is enough: short ones can't scroll the box off the screen.
-  if (Math.abs(e.touches[0].clientY - TOUCH.y) > 140) hideKeyboard();
+  const dx = Math.abs(e.touches[0].clientX - TOUCH.x), dy = Math.abs(e.touches[0].clientY - TOUCH.y);
+  if (dy > (TOUCH.hold ? 60 : 140) && dy > dx) hideKeyboard(); // also on the list beside the side panel
 }, { passive: true });
 ['touchend', 'touchcancel'].forEach((n) => window.addEventListener(n, (e) => {
   if (e.touches.length) return;
-  TOUCH = null; LAST_TOUCH = Date.now(); fitSheet();
-}, { passive: true, capture: true }));
+  TOUCH = null; LAST_TOUCH = Date.now(); if (TYPING && TYPING.wait) stopTyping();
+}, { passive: true }));
 document.addEventListener('scroll', () => {
   const q = document.activeElement;
-  if (FINGER && isTyping(q) && (q.closest('.veil.open') || ['q', 'bidQ', 'bidR'].includes(q.id))) {
-    const r = q.getBoundingClientRect(), vv = window.visualViewport, sh = q.closest('.sheet');
-    let top = vv ? vv.offsetTop : 0, bottom = top + (vv ? vv.height : window.innerHeight);
-    if (sh) { const s = sh.getBoundingClientRect(); top = Math.max(top, s.top); bottom = Math.min(bottom, s.bottom); }
-    if (r.bottom < top || r.top > bottom) hideKeyboard();
-  }
-  fitSheet();
+  if (!FINGER || !isTyping(q) || !(q.closest('#veil3.open') || ['q', 'bidQ', 'bidR'].includes(q.id))) return;
+  const r = q.getBoundingClientRect(), vv = window.visualViewport;
+  const top = vv ? vv.offsetTop : 0, bottom = top + (vv ? vv.height : window.innerHeight);
+  if (r.bottom < top || r.top > bottom) hideKeyboard();
 }, { passive: true, capture: true });
 
-// Pop-ups while typing: fit them above the keyboard. Back to normal once the keyboard is gone and nothing moves any more.
-let fitTimer = null;
-function fitSheet() {
-  const a = document.activeElement, vv = window.visualViewport;
-  const now = vv && isTouch() && isTyping(a) ? a.closest('.veil.open') : null, was = document.querySelector('.veil.typing');
-  if (!now && !was) return;
-  const v = now || was, H = document.documentElement.clientHeight;
-  v.style.setProperty('--vt', Math.max(0, vv.offsetTop) + 'px');
-  v.style.setProperty('--kb', Math.max(0, H - vv.offsetTop - vv.height) + 'px');
-  clearTimeout(fitTimer);
-  if (was && was !== v) was.classList.remove('typing');
-  if (now) { if (!was || was !== v) v.classList.add('typing'); document.body.classList.add('typing'); return; }
-  fitTimer = setTimeout(() => {
-    if (TOUCH) return; // finger still down: again when it lifts
-    const sh = v.querySelector('.sheet'), y = sh.firstElementChild.getBoundingClientRect().top;
-    v.classList.remove('typing'); document.body.classList.remove('typing');
-    sh.scrollTop += sh.firstElementChild.getBoundingClientRect().top - y; // what you look at stays where it is
-  }, 200);
+// Pop-ups while typing: whole height, the box in view above the keyboard. After it: smoothly back to where it was.
+let TYPING = null; // { v, sh, at: scroll before typing, y: page scroll before typing }
+function startTyping(v) {
+  if (TYPING && TYPING.v === v && !TYPING.anim) return;
+  const back = TYPING && TYPING.v === v ? TYPING : null; // tapped again while it was still going back
+  if (TYPING) endTyping();
+  const sh = v.querySelector('.sheet');
+  TYPING = { v, sh, at: back && back.at != null ? back.at : sh.scrollTop, y: window.scrollY };
+  v.classList.add('typing'); document.body.classList.add('typing');
+  fitKeys();
 }
-if (window.visualViewport) ['resize', 'scroll'].forEach((n) => window.visualViewport.addEventListener(n, fitSheet));
+function endTyping() {
+  const t = TYPING; if (!t) return;
+  TYPING = null; cancelAnimationFrame(t.anim);
+  t.v.classList.remove('typing'); document.body.classList.remove('typing');
+  t.sh.style.maxHeight = ''; t.v.style.removeProperty('--kb');
+}
+function stopTyping() {
+  const t = TYPING; if (!t || t.anim) return;
+  if (t.v.id === 'veil3' && TOUCH) { t.wait = true; return; } // the list is still under the finger: when it lifts
+  const sh = t.sh, h0 = sh.offsetHeight, s0 = sh.scrollTop;
+  t.v.classList.remove('typing');
+  if (t.v.id !== 'veil3') sh.scrollTop = t.at;
+  const h1 = sh.offsetHeight, s1 = sh.scrollTop;
+  t.v.classList.add('typing');
+  const t0 = performance.now();
+  const step = (now) => {
+    const k = Math.min(1, Math.max(0, (now - t0) / 240)), p = 1 - Math.pow(1 - k, 3);
+    sh.style.maxHeight = h0 + (h1 - h0) * p + 'px';
+    if (t.v.id !== 'veil3') sh.scrollTop = s0 + (s1 - s0) * p;
+    if (k < 1) { t.anim = requestAnimationFrame(step); return; }
+    endTyping();
+    if (t.v.id !== 'veil3') sh.scrollTop = t.at;
+    if (document.documentElement.classList.contains('lock') && window.scrollY !== t.y) window.scrollTo(0, t.y); // iOS may have moved the page behind
+  };
+  sh.style.maxHeight = h0 + 'px';
+  sh.scrollTop = s0;
+  t.anim = requestAnimationFrame(step);
+}
+// The keyboard came, went or changed its size, or iOS moved the view.
+function fitKeys() {
+  const vv = window.visualViewport;
+  if (!TYPING || TYPING.anim || !vv) return;
+  TYPING.v.style.setProperty('--kb', Math.max(0, document.documentElement.clientHeight - vv.offsetTop - vv.height) + 'px');
+}
+if (window.visualViewport) ['resize', 'scroll'].forEach((n) => window.visualViewport.addEventListener(n, () => {
+  fitKeys();
+  const a = document.activeElement;
+  if (TYPING && !TYPING.anim && isTyping(a) && TYPING.v.contains(a) && TYPING.v.id !== 'veil3') placeField(a);
+}));
 // Price asked / Price sold go to the top of the screen; any other box only has to be in view.
 function placeField(el) {
-  const sh = el.closest('.sheet');
-  if (!sh) return;
-  fitSheet();
-  const s = sh.getBoundingClientRect(), r = el.getBoundingClientRect();
+  const sh = el.closest('.sheet'), vv = window.visualViewport, vt = vv ? vv.offsetTop : 0, r = el.getBoundingClientRect();
+  const top = Math.max(vt, sh.getBoundingClientRect().top), bottom = vt + (vv ? vv.height : window.innerHeight);
   if (el.id === 'eAsked' || el.id === 'eSold') {
-    const f = el.closest('.fields');
-    sh.scrollTop += f.getBoundingClientRect().top - s.top - (parseFloat(getComputedStyle(f).scrollMarginTop) || 0);
-  } else if (r.bottom > s.bottom - 10) sh.scrollTop += r.bottom - s.bottom + 10;
-  else if (r.top < s.top + 26) sh.scrollTop -= s.top + 26 - r.top;
+    const f = el.closest('.fields'), off = f.getBoundingClientRect().top - vt - (parseFloat(getComputedStyle(f).scrollMarginTop) || 0);
+    if (Math.abs(off) > 1) sh.scrollTop += off;
+  } else if (r.bottom > bottom - 10) sh.scrollTop += r.bottom - bottom + 10;
+  else if (r.top < top + 26) sh.scrollTop -= top + 26 - r.top;
 }
 document.querySelectorAll('.veil').forEach((v) => {
-  const up = (e) => { if (isTyping(e.target)) lift(e.target, () => placeField(e.target)); };
+  const up = (e) => { if (isTouch() && isTyping(e.target)) lift(e.target, () => { startTyping(v); placeField(e.target); }); };
   ['focusin', 'click', 'beforeinput', 'input'].forEach((n) => v.addEventListener(n, up));
-  v.addEventListener('focusout', () => setTimeout(fitSheet, 0));
-  new MutationObserver(() => { if (!v.classList.contains('open')) fitSheet(); }).observe(v, { attributes: true, attributeFilter: ['class'] });
+  v.addEventListener('focusout', () => setTimeout(() => { const a = document.activeElement; if (TYPING && TYPING.v === v && !(isTyping(a) && v.contains(a))) stopTyping(); }, 0));
+  // First tap on a number box: the window is in place before the keyboard comes, so iOS has nothing to move by itself.
+  v.addEventListener('touchend', (e) => {
+    const el = e.target, f = e.changedTouches[0];
+    if (!TOUCH || !isTouch() || !isTyping(el) || !/decimal|numeric/.test(el.inputMode) || document.activeElement === el || e.touches.length || !e.cancelable) return;
+    if (Date.now() - TOUCH.t > 450 || Math.abs(f.clientX - TOUCH.x) > 10 || Math.abs(f.clientY - TOUCH.y) > 10) return; // held or moved: not a tap
+    e.preventDefault();
+    startTyping(v); placeField(el);
+    el.focus({ preventScroll: true });
+    try { el.setSelectionRange(el.value.length, el.value.length); } catch (x) {}
+  });
+  v.addEventListener('touchmove', (e) => {
+    if (!TOUCH) return;
+    const dx = Math.abs(e.touches[0].clientX - TOUCH.x), dy = Math.abs(e.touches[0].clientY - TOUCH.y);
+    if (e.cancelable && (e.target === v || (TOUCH.hold && !(e.target === document.activeElement && dx > dy)))) e.preventDefault(); // dark area, or typing: nothing scrolls
+  }, { passive: false });
+  new MutationObserver(() => {
+    if (!v.classList.contains('open') && TYPING && TYPING.v === v) { if (v.contains(document.activeElement)) hideKeyboard(); endTyping(); }
+    lockPage();
+  }).observe(v, { attributes: true, attributeFilter: ['class'] });
 });
+function lockPage() {
+  const side = matchMedia('(min-width: 820px)').matches;
+  document.documentElement.classList.toggle('lock', isTouch() && [...document.querySelectorAll('.veil.open')].some((v) => !(side && v.id === 'veil')));
+}
+window.addEventListener('resize', lockPage);
 
 // Numbers on the filter chips = how many items each one shows with the search and group picked now.
 // Close matches count only when no item at all has every word.
@@ -1674,6 +1728,7 @@ function openShelf(row, sh) {
     const box = document.querySelector('[data-sec="items"]'); if (box) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
   document.getElementById('veil2').classList.add('open');
+  document.querySelector('#veil2 .sheet').scrollTop = 0;
 }
 
 function setGroupSpot(group, spots) {
@@ -1717,7 +1772,7 @@ function sortMoves(scope) {
   return out;
 }
 
-function openGroupsEditor() { drawGroupsEditor(); document.getElementById('veil3').classList.add('open'); }
+function openGroupsEditor() { drawGroupsEditor(); document.getElementById('veil3').classList.add('open'); document.querySelector('#veil3 .sheet').scrollTop = 0; }
 function closeGroupsEditor() { document.getElementById('veil3').classList.remove('open'); }
 function drawGroupsEditor() {
   const count = (g) => ROWS.filter((r) => r.group === g).length;
@@ -1912,8 +1967,8 @@ function openEdit(key, fbOpen) {
   drawPieces(r);
   drawSame(r);
   showListing(r);
-  document.querySelector('#veil .sheet').scrollTop = 0;
   document.getElementById('veil').classList.add('open');
+  document.querySelector('#veil .sheet').scrollTop = 0; // after it shows: a hidden window keeps its old place
 }
 
 // "How many did you sell?": only for a lot with several packages, once a price sold is typed.
@@ -2361,6 +2416,7 @@ function openBulk(title, meta, body, apply) {
   BULK_APPLY = apply;
   $('bApply').disabled = false; $('bApply').textContent = 'Save';
   $('veil4').classList.add('open');
+  $('veil4').querySelector('.sheet').scrollTop = 0;
 }
 const closeBulk = () => $('veil4').classList.remove('open');
 $('bCancel').onclick = closeBulk;
@@ -2684,8 +2740,8 @@ function drawProblems() {
 function openProblems() {
   $('veil5').querySelector('.sheet').classList.remove('info-open');
   drawProblems();
-  $('veil5').querySelector('.sheet').scrollTop = 0;
   $('veil5').classList.add('open');
+  $('veil5').querySelector('.sheet').scrollTop = 0;
 }
 const closeProblems = () => { SYNC_ASK = SYNC_MSG = ''; $('veil5').classList.remove('open'); };
 $('bang').onclick = openProblems;
