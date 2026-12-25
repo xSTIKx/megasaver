@@ -466,6 +466,14 @@
     #veil .sheet h3 { padding-right: 76px; min-height: 104px; } #veil .sheet .meta { padding-right: 76px; }
     body:not(.side) .bidrow input.bidr { order: -1; }
   }
+  /* Typing in a pop-up (phones, set in JS): it uses exactly the part of the screen the keyboard leaves free (--vt / --kb). */
+  .veil.typing { padding-top: var(--vt, 0px); padding-bottom: var(--kb, 0px); }
+  .veil.typing .sheet, #veil.typing .sheet { max-height: 100%; }
+  #veil.typing .sheet { height: 100%; } #veil.typing .sheet::after { content: ""; display: block; height: 60vh; }
+  body.typing .totop { display: none; }
+  #veil .fields { scroll-margin-top: calc(10px + env(safe-area-inset-top)); }
+  @media (min-width: 600px) and (max-width: 700px) { #veil .fields { scroll-margin-top: 10px; } }
+  .unsaved { margin-top: 10px; font-size: 13px; color: var(--gold-soft); }
   /* Slim buttons, finger-sized tap area. */
   @media (pointer: coarse) {
     .chip, .info, .sx, .seg button { position: relative; }
@@ -473,6 +481,8 @@
     .chip::after, .info::after, .sx::after, .seg button::after { content: ""; position: absolute; inset: -5px -3px; }
     .info::after, .sx::after { inset: -12px; }
     .seg button::after { inset: -9px 0; }
+    .chip, .info, .sx, .seg button { --hx: -5px -3px; } .info, .sx { --hx: -12px; } .seg button { --hx: -9px 0px; } /* haptic tick: same area (web-login/haptics.js) */
+    label.hx { border: 0 !important; background: none !important; box-shadow: none !important; min-height: 0 !important; } /* not a list row */
   }
 </style>
 <meta name="theme-color" content="#111111">
@@ -489,6 +499,45 @@
   @media (max-width: 640px) { body { padding-top: calc(10px + env(safe-area-inset-top)); } }
   /* Behind the clock / battery iOS blurs what scrolls under it: Roman likes that, so no solid strip there. */
 </style>
+<script>
+// Haptic tick on every button (iPhone). Same block in Gym, TimePlan, MegaSaver and Budget; source: web-login/haptics.js.
+// Since iOS 26.5 only a real tap on the label of a native switch ticks, never a script. So each button gets an invisible label
+// with a hidden switch: the tap flips the switch (iPhone ticks), then the button gets its normal click.
+// A pull or a swipe is not a tap, so it can't tick. No tick on one thing: CSS "...>.hx{display:none!important}".
+// Button with a bigger tap area (::after with inset:-8px): give it --hx:-8px, so the tick covers that area too.
+(function () {
+  if (!('switch' in HTMLInputElement.prototype) || !navigator.maxTouchPoints) return; // Mac, Android and old iPhones: nothing changes
+  const st = document.createElement('style');
+  st.textContent = ':where(button,[role=button]):where(:has(>.hx)){position:relative;isolation:isolate}'
+    + ':where([role=button]) :where(button,a){position:relative;z-index:2}'
+    + 'label.hx{position:absolute!important;inset:var(--hx,0px)!important;z-index:1!important;display:block!important;margin:0!important;padding:0!important;border-radius:inherit;cursor:inherit;touch-action:manipulation}'
+    + 'label.hx input{position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;margin:0!important;visibility:hidden!important}'
+    + ':disabled>label.hx{display:none!important}';
+  document.head.appendChild(st);
+  let tap = null;
+  const go = () => {
+    const t = tap; tap = null; if (!t) return;
+    t.lb.style.pointerEvents = 'none'; const under = document.elementFromPoint(t.x, t.y); t.lb.style.pointerEvents = '';
+    const el = under && t.host.contains(under) && !under.closest('.hx') ? under : t.host;
+    el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, view: window, detail: 1, clientX: t.x, clientY: t.y }));
+  };
+  window.addEventListener('click', (e) => {
+    const n = e.target; if (!n.closest) return;
+    if (n.matches('label.hx')) { // the finger: the label now flips its switch by itself
+      e.stopImmediatePropagation();
+      const t = tap = { lb: n, host: n.parentElement, x: e.clientX, y: e.clientY };
+      setTimeout(() => { if (tap === t) go(); }, 0); // in case the switch didn't answer: the button must always work
+    } else if (n.matches('label.hx input')) { e.stopImmediatePropagation(); go(); } // the tick was just now
+  }, true);
+  const add = () => document.querySelectorAll(':is(button,[role=button]):not(:has(>.hx))').forEach((b) => {
+    const l = document.createElement('label'), i = document.createElement('input');
+    l.className = 'hx'; l.setAttribute('aria-hidden', 'true'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.tabIndex = -1;
+    l.appendChild(i); b.appendChild(l);
+  });
+  new MutationObserver(add).observe(document.documentElement, { childList: true, subtree: true });
+  add();
+})();
+</script>
 </head>
 <body data-k="">
 <header>
@@ -526,13 +575,14 @@
     <h3 id="eTitle"></h3>
     <div class="meta" id="eMeta"></div>
     <div class="fields">
-      <div><label for="eAsked">Price asked</label><input id="eAsked" inputmode="decimal" placeholder="—"></div>
-      <div><label for="eSold">Price sold</label><input id="eSold" inputmode="decimal" placeholder="— not sold"></div>
+      <div><label for="eAsked">Price asked</label><input id="eAsked" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="—"></div>
+      <div><label for="eSold">Price sold</label><input id="eSold" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="— not sold"></div>
       <div class="full" id="eHow" hidden><label for="eCount">How many packages did you sell?</label><select id="eCount"></select></div>
       <div class="full"><label for="eDate">Date sold</label><input id="eDate" type="date"></div>
       <div><label for="eGroup">Group</label><select id="eGroup"></select></div>
       <div><label for="eSpot">Spot</label><select id="eSpot"></select></div>
     </div>
+    <div class="unsaved" id="eUnsaved" hidden>Not saved yet</div>
     <div class="preview" id="ePreview"></div>
     <div id="eDrop"></div>
     <div class="same" id="ePcs"></div>
@@ -566,7 +616,7 @@
 
 <script>
 (function () {
-  const BUILD = '20261225023923';
+  const BUILD = '20261225112358';
   async function check() {
     try {
       const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
@@ -1245,29 +1295,91 @@ function searchToTop(instant) {
 // Phones, search bar tapped or typed in: go up at once, and again a moment later (iOS moves the page its own way then).
 // Moving the page by finger stops it.
 let REFOCUS = false, liftEnd = null, FINGER = false;
-function liftSearch(q) {
-  if (!matchMedia('(pointer: coarse)').matches) return;
+const isTouch = () => matchMedia('(pointer: coarse)').matches;
+function liftSearch(q) { lift(q, () => searchToTop(true)); }
+function lift(q, go) {
+  if (!isTouch()) return;
   if (liftEnd) liftEnd();
   FINGER = false;
   const vv = window.visualViewport;
-  const again = () => { if (document.activeElement === q) searchToTop(true); };
+  const again = () => { if (document.activeElement === q) go(); };
   const timers = [150, 350, 600].map((ms) => setTimeout(again, ms)).concat(setTimeout(() => liftEnd && liftEnd(), 900));
   liftEnd = () => { timers.forEach(clearTimeout); if (vv) vv.removeEventListener('resize', again); window.removeEventListener('touchmove', liftEnd); liftEnd = null; };
   if (vv) vv.addEventListener('resize', again);
   window.addEventListener('touchmove', liftEnd, { passive: true });
-  searchToTop(true);
+  go();
 }
 
-// Page moved by finger until the search bar is off the screen (or behind the keyboard): close the keyboard. Typing into a bar
-// that can't be seen makes iOS jump to it by itself, which flickered (Roman, Dec 23). The text and the results stay.
-window.addEventListener('touchmove', () => { FINGER = matchMedia('(pointer: coarse)').matches; }, { passive: true });
-window.addEventListener('scroll', () => {
-  const q = document.activeElement;
-  if (!FINGER || !q || q.id !== 'q') return;
-  const r = q.getBoundingClientRect(), vv = window.visualViewport;
-  const top = vv ? vv.offsetTop : 0, bottom = top + (vv ? vv.height : window.innerHeight);
-  if (r.bottom < top || r.top > bottom) q.blur();
+// Every box that opens the keyboard (search, max bid, item prices, packages, groups, sold together): moved by finger until
+// it is off the screen (or behind the keyboard) = the keyboard closes. Typing into a box that can't be seen makes iOS jump
+// to it by itself, which flickered (Roman, Dec 23). What was typed stays.
+const isTyping = (el) => !!el && el.tagName === 'INPUT' && !/^(checkbox|radio|date|button)$/.test(el.type);
+let TOUCH = null, LAST_TOUCH = 0, OWN_BLUR = false; // OWN_BLUR: closed by this page, not by the ✓ on the keyboard
+function hideKeyboard() { const a = document.activeElement; if (!a) return; OWN_BLUR = true; a.blur(); OWN_BLUR = false; }
+window.addEventListener('touchstart', (e) => {
+  LAST_TOUCH = Date.now();
+  TOUCH = { y: e.touches[0].clientY };
+}, { passive: true, capture: true });
+window.addEventListener('touchmove', (e) => {
+  FINGER = isTouch();
+  const a = document.activeElement;
+  if (!FINGER || !TOUCH || !isTyping(a) || !a.closest('.veil.open')) return;
+  // In a pop-up one long swipe up or down is enough: short ones can't scroll the box off the screen.
+  if (Math.abs(e.touches[0].clientY - TOUCH.y) > 140) hideKeyboard();
 }, { passive: true });
+['touchend', 'touchcancel'].forEach((n) => window.addEventListener(n, (e) => {
+  if (e.touches.length) return;
+  TOUCH = null; LAST_TOUCH = Date.now(); fitSheet();
+}, { passive: true, capture: true }));
+document.addEventListener('scroll', () => {
+  const q = document.activeElement;
+  if (FINGER && isTyping(q) && (q.closest('.veil.open') || ['q', 'bidQ', 'bidR'].includes(q.id))) {
+    const r = q.getBoundingClientRect(), vv = window.visualViewport, sh = q.closest('.sheet');
+    let top = vv ? vv.offsetTop : 0, bottom = top + (vv ? vv.height : window.innerHeight);
+    if (sh) { const s = sh.getBoundingClientRect(); top = Math.max(top, s.top); bottom = Math.min(bottom, s.bottom); }
+    if (r.bottom < top || r.top > bottom) hideKeyboard();
+  }
+  fitSheet();
+}, { passive: true, capture: true });
+
+// Pop-ups while typing: fit them above the keyboard. Back to normal once the keyboard is gone and nothing moves any more.
+let fitTimer = null;
+function fitSheet() {
+  const a = document.activeElement, vv = window.visualViewport;
+  const now = vv && isTouch() && isTyping(a) ? a.closest('.veil.open') : null, was = document.querySelector('.veil.typing');
+  if (!now && !was) return;
+  const v = now || was, H = document.documentElement.clientHeight;
+  v.style.setProperty('--vt', Math.max(0, vv.offsetTop) + 'px');
+  v.style.setProperty('--kb', Math.max(0, H - vv.offsetTop - vv.height) + 'px');
+  clearTimeout(fitTimer);
+  if (was && was !== v) was.classList.remove('typing');
+  if (now) { if (!was || was !== v) v.classList.add('typing'); document.body.classList.add('typing'); return; }
+  fitTimer = setTimeout(() => {
+    if (TOUCH) return; // finger still down: again when it lifts
+    const sh = v.querySelector('.sheet'), y = sh.firstElementChild.getBoundingClientRect().top;
+    v.classList.remove('typing'); document.body.classList.remove('typing');
+    sh.scrollTop += sh.firstElementChild.getBoundingClientRect().top - y; // what you look at stays where it is
+  }, 200);
+}
+if (window.visualViewport) ['resize', 'scroll'].forEach((n) => window.visualViewport.addEventListener(n, fitSheet));
+// Price asked / Price sold go to the top of the screen; any other box only has to be in view.
+function placeField(el) {
+  const sh = el.closest('.sheet');
+  if (!sh) return;
+  fitSheet();
+  const s = sh.getBoundingClientRect(), r = el.getBoundingClientRect();
+  if (el.id === 'eAsked' || el.id === 'eSold') {
+    const f = el.closest('.fields');
+    sh.scrollTop += f.getBoundingClientRect().top - s.top - (parseFloat(getComputedStyle(f).scrollMarginTop) || 0);
+  } else if (r.bottom > s.bottom - 10) sh.scrollTop += r.bottom - s.bottom + 10;
+  else if (r.top < s.top + 26) sh.scrollTop -= s.top + 26 - r.top;
+}
+document.querySelectorAll('.veil').forEach((v) => {
+  const up = (e) => { if (isTyping(e.target)) lift(e.target, () => placeField(e.target)); };
+  ['focusin', 'click', 'beforeinput', 'input'].forEach((n) => v.addEventListener(n, up));
+  v.addEventListener('focusout', () => setTimeout(fitSheet, 0));
+  new MutationObserver(() => { if (!v.classList.contains('open')) fitSheet(); }).observe(v, { attributes: true, attributeFilter: ['class'] });
+});
 
 // Numbers on the filter chips = how many items each one shows with the search and group picked now.
 // Close matches count only when no item at all has every word.
@@ -1775,8 +1887,9 @@ function niceStep(raw) {
 function openEdit(key, fbOpen) {
   const r = ROWS.find((x) => x.key === key);
   if (!r) return;
+  keepDraft(); // another item was open with numbers not saved
   FB_OPEN = !!fbOpen;
-  EDIT = r;
+  EDIT = r; EDIT_BASE = JSON.stringify(baseOf(r));
   document.querySelectorAll('#veil .need').forEach((x) => x.classList.remove('need'));
   document.getElementById('eTitle').textContent = r.item;
   document.getElementById('eMeta').textContent = `Lot ${r.lot} · bought ${fmtDate(r.date)} · cost ${money(r.total)} (bid ${money(r.paid)})`;
@@ -1784,6 +1897,9 @@ function openEdit(key, fbOpen) {
   document.getElementById('eSold').value = r.sold != null ? r.sold : '';
   document.getElementById('eDate').value = r.dateSold || '';
   document.getElementById('eDate').dataset.keep = '';
+  const dr = DRAFT[r.key];
+  delete DRAFT[r.key]; // back in the boxes now
+  if (dr && dr.base === EDIT_BASE) { $('eAsked').value = dr.asked; $('eSold').value = dr.sold; $('eDate').value = dr.date; $('eDate').dataset.keep = dr.keep; }
   const pg = PLACES[r.key] || {};
   document.getElementById('eGroup').innerHTML = `<option value="">Auto: ${esc(r.autoGroup)}</option>` +
     GROUPS.map((g) => `<option value="${esc(g)}" ${pg.group === g ? 'selected' : ''}>${esc(g)}</option>`).join('');
@@ -1791,8 +1907,8 @@ function openEdit(key, fbOpen) {
   updatePreview();
   const d = dropFor(r);
   $('eDrop').innerHTML = d ? `<div class="dropline"><span>Price drop: <b>${money0(d.price)}</b> · −${d.pct}%, ${d.known ? 'listed' : 'bought'} ${d.days} days ago${d.below ? ' · <span class="neg">below cost</span>' : ''}</span><button class="chip" id="eDropUse">Use</button></div>` : '';
-  if (d) $('eDropUse').onclick = () => { $('eAsked').value = d.price; };
-  howMany();
+  if (d) $('eDropUse').onclick = () => { $('eAsked').value = d.price; showUnsaved(); };
+  howMany(); showUnsaved();
   drawPieces(r);
   drawSame(r);
   showListing(r);
@@ -1847,7 +1963,7 @@ function drawSame(r, open) {
     `<div class="btnrow"><button class="chip" id="smSave">Save</button><button class="chip" id="smX">Cancel</button></div>`;
   $('smX').onclick = () => drawSame(r);
   $('smSave').onclick = () => {
-    const b = $('smSave'), keys = [r.key].concat([...box.querySelectorAll('input:checked')].map((i) => i.value));
+    const b = $('smSave'), keys = [r.key].concat([...box.querySelectorAll('input[value]:checked')].map((i) => i.value));
     b.disabled = true; b.textContent = 'Saving…';
     google.script.run.withSuccessHandler((map) => {
       ROWS.forEach((x) => { x.same = (map || {})[x.key] || ''; });
@@ -1932,7 +2048,7 @@ function showListing(r) {
       ${fbBlock(r, l)}
       ${l.tags && l.tags.length ? `<div class="lst-sub">Tags · tap each to copy</div><div class="lst-tags">${l.tags.map((t, i) => `<button class="chip" data-tag="${i}">${esc(t)}</button>`).join('')}</div>` : ''}`;
     const use = document.getElementById('lUse');
-    if (use) use.onclick = () => { document.getElementById('eAsked').value = l.price; };
+    if (use) use.onclick = () => { document.getElementById('eAsked').value = l.price; showUnsaved(); };
     box.querySelectorAll('[data-mode]').forEach((b) => b.onclick = () => { localStorage.setItem('ms-desc', b.dataset.mode); draw(l); });
     box.querySelectorAll('[data-copy]').forEach((b) => b.onclick = () => {
       const t = b.textContent;
@@ -2041,9 +2157,42 @@ document.getElementById('eSold').oninput = () => {
   const d = document.getElementById('eDate');
   if (document.getElementById('eSold').value.trim()) { if (!d.value) d.value = d.dataset.keep || new Date().toLocaleDateString('en-CA'); }
   else if (d.value) { d.dataset.keep = d.value; d.value = ''; }
+  showUnsaved();
 };
+document.getElementById('eAsked').oninput = document.getElementById('eDate').oninput = () => showUnsaved();
+// Numbers typed but not saved stay with their item until the app is opened again (Roman, Dec 25). Cancel throws them away;
+// so does a newer value from the other phone.
+const DRAFT = {};
+let EDIT_BASE = '', FROM_KEYS = false;
+function unsaved() {
+  if (!EDIT) return false;
+  const same = (id, v) => { const t = document.getElementById(id).value.trim(); return t === '' ? v == null : v != null && Number(t) === Number(v); };
+  return !same('eAsked', EDIT.asked) || !same('eSold', EDIT.sold) || document.getElementById('eDate').value !== (EDIT.dateSold || '');
+}
+function showUnsaved() { document.getElementById('eUnsaved').hidden = !unsaved(); }
+function keepDraft() {
+  if (!EDIT || !document.getElementById('veil').classList.contains('open') || !unsaved()) return;
+  const v = (id) => document.getElementById(id).value;
+  DRAFT[EDIT.key] = { asked: v('eAsked'), sold: v('eSold'), date: v('eDate'), keep: document.getElementById('eDate').dataset.keep || '', base: EDIT_BASE };
+}
+// Enter, or the ✓ above the number keys = the Save button. The ✓ sends no key, the page only sees the box lose the cursor.
+// So these don't count as ✓: closed by a swipe, a touch on the page, the next box, leaving the app, folding the phone.
+function saveFromKeys() { FROM_KEYS = true; document.getElementById('eSave').click(); FROM_KEYS = false; }
+['eAsked', 'eSold'].forEach((id) => {
+  const el = document.getElementById(id);
+  el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); hideKeyboard(); saveFromKeys(); } });
+  el.addEventListener('blur', (e) => {
+    if (OWN_BLUR || e.relatedTarget || TOUCH || !isTouch() || Date.now() - LAST_TOUCH < 500) return;
+    const row = EDIT, w = window.innerWidth;
+    setTimeout(() => {
+      const a = document.activeElement;
+      if (document.hidden || window.innerWidth !== w || EDIT !== row || TOUCH || (a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))) return;
+      if (document.getElementById('veil').classList.contains('open') && unsaved()) saveFromKeys();
+    }, 300);
+  });
+});
 document.getElementById('eCancel').onclick = () => document.getElementById('veil').classList.remove('open');
-document.getElementById('veil').onclick = (e) => { if (e.target.id === 'veil') document.getElementById('veil').classList.remove('open'); };
+document.getElementById('veil').onclick = (e) => { if (e.target.id === 'veil') { keepDraft(); document.getElementById('veil').classList.remove('open'); } };
 // Wide screens show the item screen as a right-side panel (CSS); body.side makes room for it.
 new MutationObserver(() => document.body.classList.toggle('side', document.getElementById('veil').classList.contains('open')))
   .observe(document.getElementById('veil'), { attributes: true, attributeFilter: ['class'] });
@@ -2053,7 +2202,7 @@ const valText = (v) => v.sold != null ? `sold for ${money(v.sold)}${v.dateSold ?
 function takeNew(r, v) { r.asked = v.asked; r.sold = v.sold; r.dateSold = v.dateSold || null; r.badSold = null; }
 function tookOver(r, v) {
   takeNew(r, v); rerender();
-  if (EDIT === r && $('veil').classList.contains('open')) openEdit(r.key);
+  if (EDIT === r && $('veil').classList.contains('open')) { EDIT_BASE = ''; openEdit(r.key); } // '' = don't bring the typed numbers back
   alert('Not saved: this item was just changed on another phone.\n\nNow in the Sheet: ' + valText(v) + '.\n\nThe item shows the new values. If yours are right, type them again and save.');
 }
 document.getElementById('eSave').onclick = () => {
@@ -2077,6 +2226,7 @@ document.getElementById('eSave').onclick = () => {
   if (!$('eHow').hidden && !cnt) return need('eCount', 'This lot has ' + EDIT.pcs + ' packages. Choose how many you sold for this price.');
   document.querySelectorAll('#veil .need').forEach((x) => x.classList.remove('need'));
   btn.disabled = true; btn.textContent = 'Saving…';
+  if (FROM_KEYS) toast('Saving…'); // the button may be off the screen
   const row = EDIT;
   const piece = cnt && cnt < unitsLeft(row) ? { count: cnt, price: num(sold), date: dEl.value } : null; // some packages stay
   const saveDate = piece ? '' : dEl.value;
