@@ -176,6 +176,27 @@
   .lst-fb { font-size: 12px; color: var(--muted); } .lst-fb.neg { color: var(--red); }
   .fbf { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 4px; margin-right: 6px; vertical-align: 1px;
     font: 800 11px/1 -apple-system, Helvetica, Arial, sans-serif; color: #111; background: var(--muted); border: 0; padding: 0; }
+  .fbf.l { background: transparent; color: var(--gold-soft); box-shadow: inset 0 0 0 1.5px var(--gold); }
+  .pickline { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; margin: 0 0 12px; padding: 8px 12px; text-align: left; background: transparent; border: 1px solid var(--line-strong); border-radius: 10px; color: var(--text); font: 500 13px/1.35 var(--sans); cursor: pointer; }
+  .pickline.soon { border-color: var(--amber); } .pickline b { color: var(--gold-soft); }
+  .samen { display: inline-block; margin-right: 6px; padding: 0 6px; border: 1px solid var(--gold); border-radius: 99px; color: var(--gold-soft); font: 700 11px/16px var(--sans); }
+  .same { margin-top: 12px; font-size: 13px; color: var(--muted); } .same b { color: var(--gold-soft); }
+  .same .top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; } .same .chip { padding: 5px 12px; }
+  .same label { display: flex; align-items: center; gap: 10px; min-height: 44px; border-bottom: 1px solid var(--line); color: var(--text); }
+  .same input { width: 20px; height: 20px; flex: none; accent-color: var(--gold); }
+  .same .btnrow input { width: 90px; height: 44px; padding: 0 12px; background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: 10px; color: var(--text); font: 500 16px var(--sans); }
+  .same .btnrow label { min-height: 0; border: 0; color: var(--muted); }
+  .fields [hidden] { display: none; }
+  .same .btnrow .chip, .same .top .chip, .prob .chip, .sync .chip { min-height: 44px; }
+  .sync { padding: 12px 0 16px; border-bottom: 1px solid var(--line-strong); font-size: 14px; line-height: 1.4; }
+  .sync h4 { margin: 0; font: 600 16px/1.35 var(--sans); color: var(--text); } .sync p { margin: 4px 0 8px; color: var(--muted); font-size: 13px; }
+  .srow { padding: 10px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; } .srow b { font-weight: 600; } .srow .pd { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .srow .note2 { color: var(--gold-soft); font-size: 12.5px; margin-top: 4px; }
+  .srow.tick { display: flex; gap: 12px; align-items: flex-start; min-height: 44px; cursor: pointer; } .srow.tick input { width: 24px; height: 24px; flex: none; margin: 2px 0 0; accent-color: var(--gold); }
+  .sync .btnrow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .chip.go { color: var(--gold-soft); border-color: var(--gold); font-size: 14px; padding: 10px 16px; text-align: left; border-radius: 22px; }
+  .syncmsg { margin: 10px 0; padding: 10px 12px; border: 1px solid var(--green); border-radius: 10px; font-size: 14px; color: var(--text); }
+  .same .btnrow { display: flex; gap: 8px; margin-top: 10px; }
   .fbf.d { background: var(--green); } .fbf.p { background: var(--red); color: #fff; } .fbf.q { opacity: .6; }
   button.fbf { width: 22px; height: 22px; font-size: 14px; margin: 0 8px 0 0; cursor: pointer; }
   .lst-fbrow { display: flex; align-items: center; margin-top: 12px; }
@@ -342,8 +363,8 @@
     #veil { left: auto; width: 440px; background: none; align-items: stretch; justify-content: stretch; }
     #veil .sheet { max-width: none; max-height: none; height: 100%; border-radius: 0; border-width: 0 0 0 1px;
       padding: calc(18px + env(safe-area-inset-top)) 20px calc(22px + env(safe-area-inset-bottom)); box-shadow: -14px 0 34px rgba(0,0,0,.45); }
-    body.side { max-width: none; margin: 0; padding-right: calc(440px + 16px + env(safe-area-inset-right)); }
-    body.side .totop { right: calc(456px + env(safe-area-inset-right)); }
+    body.side { max-width: none; margin: 0; padding-right: 456px; } /* the panel itself is under the clock: no extra room (Roman's screenshot, Dec 25) */
+    body.side .totop { right: 456px; }
     /* The space left of the panel is phone-sized: use the phone layout there (same as max-width 640). */
     body.side { padding-left: 12px; }
     body.side .kpis { grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -483,7 +504,8 @@
   <div class="sheet tall" role="dialog" aria-modal="true">
     <h3>Problems<button class="info" aria-label="What is this?">i</button></h3>
     <div class="meta" id="pMeta"></div>
-    <div class="hint desc"><b>Fix</b> does what it can by itself: reads an email again, runs the purchase check, asks the Mac to check prices, or opens the item so you can correct it. When a problem needs Claude, <b>Fix</b> copies a short message: paste it into Claude Code in the MegaSaver folder. A problem disappears from this list on its own once it's solved.</div>
+    <div class="hint desc"><b>Fix</b> does what it can by itself: reads an email again, runs the purchase check, asks the Mac to check prices, or opens the item so you can correct it. <b>OK</b> = it is right as it is, stop showing it. When a problem needs Claude, <b>Fix</b> copies a short message: paste it into Claude Code in the MegaSaver folder. A problem disappears from this list on its own once it's solved.</div>
+    <div id="pSync"></div>
     <div id="pBody"></div>
     <div class="btns"><button class="btn" id="pClose">Done</button></div>
   </div>
@@ -506,12 +528,15 @@
     <div class="fields">
       <div><label for="eAsked">Price asked</label><input id="eAsked" inputmode="decimal" placeholder="—"></div>
       <div><label for="eSold">Price sold</label><input id="eSold" inputmode="decimal" placeholder="— not sold"></div>
+      <div class="full" id="eHow" hidden><label for="eCount">How many packages did you sell?</label><select id="eCount"></select></div>
       <div class="full"><label for="eDate">Date sold</label><input id="eDate" type="date"></div>
       <div><label for="eGroup">Group</label><select id="eGroup"></select></div>
       <div><label for="eSpot">Spot</label><select id="eSpot"></select></div>
     </div>
     <div class="preview" id="ePreview"></div>
     <div id="eDrop"></div>
+    <div class="same" id="ePcs"></div>
+    <div class="same" id="eSame"></div>
     <div class="listing" id="eList"></div>
     <div class="btns">
       <button class="btn" id="eCancel">Cancel</button>
@@ -541,7 +566,7 @@
 
 <script>
 (function () {
-  const BUILD = '20261223121145';
+  const BUILD = '20261225023923';
   async function check() {
     try {
       const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
@@ -596,7 +621,7 @@
       requestPriceCheck(dk) { call('POST', { k: window.__MS_KEY, action: 'requestPriceCheck' }).then((j) => ok(j.result)).catch(fail); },
       sortOther(dk, scope) { call('POST', { k: window.__MS_KEY, action: 'sortOther', scope }).then((j) => ok(j.result)).catch(fail); },
       editGroup(dk, op, name, newName) { call('POST', { k: window.__MS_KEY, action: 'group', op, name, newName }).then((j) => ok(j.result)).catch(fail); },
-      saveItem(dk, key, asked, sold, dateSold, askedSince) { call('POST', { k: window.__MS_KEY, action: 'save', key, asked, sold, dateSold, askedSince }).then((j) => ok(j.result)).catch(fail); },
+      saveItem(dk, key, asked, sold, dateSold, askedSince, base, exact) { call('POST', { k: window.__MS_KEY, action: 'save', key, asked, sold, dateSold, askedSince, base, exact }).then((j) => ok(j.result)).catch(fail); },
       saveMany(dk, items) { call('POST', { k: window.__MS_KEY, action: 'saveMany', items }).then((j) => ok(j.result)).catch(fail); },
       savePlaces(dk, list) { call('POST', { k: window.__MS_KEY, action: 'places', list }).then((j) => ok(j.result)).catch(fail); },
       fixProblem(dk, id) { call('POST', { k: window.__MS_KEY, action: 'fixProblem', id }).then((j) => ok(j.result)).catch(fail); },
@@ -605,6 +630,12 @@
       bidAdvice(dk, req) { call('POST', { k: window.__MS_KEY, action: 'bidAdvice', req }).then((j) => ok(j.result)).catch(fail); },
       removeItem(dk, key, reason) { call('POST', { k: window.__MS_KEY, action: 'remove', key, reason }).then((j) => ok(j.result)).catch(fail); },
       restoreItem(dk, key) { call('POST', { k: window.__MS_KEY, action: 'restore', key }).then((j) => ok(j.result)).catch(fail); },
+      fbPublished(dk, key, asked, undo, base) { call('POST', { k: window.__MS_KEY, action: 'fbPublished', key, asked, undo, base }).then((j) => ok(j.result)).catch(fail); },
+      sellPiece(dk, key, count, price, date, had) { call('POST', { k: window.__MS_KEY, action: 'sellPiece', key, count, price, date, had }).then((j) => ok(j.result)).catch(fail); },
+      undoPiece(dk, key, had) { call('POST', { k: window.__MS_KEY, action: 'undoPiece', key, had }).then((j) => ok(j.result)).catch(fail); },
+      setPieces(dk, key, n, sold) { call('POST', { k: window.__MS_KEY, action: 'pieces', key, n, sold }).then((j) => ok(j.result)).catch(fail); },
+      fbMarkSold(dk, keys) { call('POST', { k: window.__MS_KEY, action: 'fbMarkSold', keys }).then((j) => ok(j.result)).catch(fail); },
+      saveSame(dk, keys) { call('POST', { k: window.__MS_KEY, action: 'same', keys }).then((j) => ok(j.result)).catch(fail); },
       listNow(dk, key) { call('POST', { k: window.__MS_KEY, action: 'listNow', key }).then((j) => ok(j.result)).catch(fail); },
     };
     return api;
@@ -755,6 +786,7 @@ const KEY = window.__MS_KEY;
 let ROWS = [];
 // Facebook draft state per item: d = draft saved (green f), p = problem (red f), q = waiting for the Mac (grey f).
 let FB = {}, FB_OPEN = false;
+let PACKS = false;      // pickup emails are being tracked (v37)
 let FILTER = 'all';
 let QUERY = '';
 let SORT = 'new';
@@ -769,6 +801,7 @@ let PLACES = {};
 let PRICE_CHECK = {};
 let GROUP_SPOTS = {};
 let ASKED_SINCE = {};   // key -> day the asking price was set in the app
+let SYNC = { app: [], fb: [] }; // sold on Facebook but not in the app / sold in the app but still for sale on Facebook
 let SRV_PROBLEMS = [];  // problems found by the server (emails, Sheet values, things that stopped)
 let KEYSET = null, KEYLABEL = '', KEYTEST = null; // Items filter "keys": items from a problem that still have it
 let SELECT = false;     // "Select" mode in Items
@@ -885,6 +918,30 @@ function searchRows(rows, q) {
   return { list: close.map((x) => x.r), close: true };
 }
 
+// Where an unsold item is, from the store's emails: 'home' (picked up), 'ready' (waiting at the store), 'way' (not there yet).
+// No email about it: older than 60 days = home.
+function whereOf(r) {
+  if (!PACKS || r.home) return 'home';
+  if (r.ready) return 'ready';
+  return r.age > 60 ? 'home' : 'way';
+}
+const pickLeft = (r) => 14 - Math.round((new Date(new Date().toLocaleDateString('en-CA') + 'T12:00:00') - new Date(r.ready + 'T12:00:00')) / 864e5); // days until the store gives the package up
+const leftText = (n) => n < 0 ? 'deadline passed' : n === 0 ? 'last day today' : `${n} day${n === 1 ? '' : 's'} left`;
+const toPost = (r) => r.sold == null && r.asked == null && FB[r.key] !== 'l' && whereOf(r) === 'home';
+function pickLine() {
+  const w = ROWS.filter((r) => r.sold == null && whereOf(r) === 'ready').sort((a, b) => a.ready.localeCompare(b.ready));
+  if (!w.length) return '';
+  const left = pickLeft(w[0]);
+  return `<button class="pickline ${left <= 3 ? 'soon' : ''}" id="pickLine"><span><b>Pick up ${w.length} item${w.length === 1 ? '' : 's'}</b> · first one: ${leftText(left)}</span></button>`;
+}
+// Items marked as exactly the same thing: how many are left.
+// A lot can hold several packages ("[2pc] …"): sold one by one, it stays in stock until the last one is gone.
+const partSold = (r) => (r.part || []).reduce((a, x) => a + (Number(x[2]) || 1), 0);
+const partMoney = (r) => (r.part || []).reduce((a, x) => a + Number(x[0]), 0);
+const unitsLeft = (r) => (r.sold != null ? 0 : Math.max(1, (r.pcs || 1) - partSold(r)));
+const unitsOf = (r) => (r.same ? sameLeft(r) : [r]).reduce((a, x) => a + unitsLeft(x), 0);
+const sameLeft = (r) => r.same ? ROWS.filter((x) => x.same === r.same && x.sold == null) : [];
+
 function statusOf(r) {
   if (r.sold != null) return 'sold';
   if (r.asked != null) return 'listed';
@@ -894,7 +951,7 @@ function statusOf(r) {
 // Opening is instant: the last data saved on the phone is shown right away, then the fresh
 // data (Google needs a few seconds) replaces it quietly.
 function applyData(data, cached) {
-  ROWS = data.rows; FB = data.fb || {}; PLACES = data.places || {}; PRICE_CHECK = data.priceCheck || {}; ASKED_SINCE = data.askedSince || {}; SRV_PROBLEMS = data.problems || [];
+  ROWS = data.rows; FB = data.fb || {}; PACKS = !!data.packs; PLACES = data.places || {}; PRICE_CHECK = data.priceCheck || {}; ASKED_SINCE = data.askedSince || {}; SRV_PROBLEMS = data.problems || []; SYNC = data.sync || { app: [], fb: [] };
   setGroups(data.groups && data.groups.length ? data.groups : DEFAULT_GROUPS); setGroupSpots(data.groupSpots);
   ROWS.forEach((r) => { if (r.dateSold && r.dateSold < '2020') { r.badSold = r.dateSold; r.dateSold = null; } r.askedSince = ASKED_SINCE[r.key] || ''; place(r); });
   const live = new Set(ROWS.map((r) => r.key)); [...SEL].forEach((k) => { if (!live.has(k)) SEL.delete(k); });
@@ -904,7 +961,7 @@ function applyData(data, cached) {
   window.scrollTo(0, y);
   if (act) { const el = document.getElementById(act); REFOCUS = true; el.focus(); REFOCUS = false; try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) {} }
   setSub(cached ? 'refreshing…' : 'updated ' + shortWhen(data.updated), !cached);
-  if (!cached) watchFb();
+  if (!cached) { watchFb(); emailButton(); }
 }
 
 // Facebook "f": while any f is grey, quietly re-check every 20 s (up to 15 min) so it turns
@@ -1016,13 +1073,14 @@ function render() {
   const soldRows = ROWS.filter((r) => r.sold != null);
   const earned = soldRows.reduce((a, r) => a + r.sold, 0);
   const soldCost = soldRows.reduce((a, r) => a + r.total, 0);
-  const profit = earned - spent;
   const unsold = ROWS.filter((r) => r.sold == null);
   const stockCost = unsold.reduce((a, r) => a + r.total, 0);
   const listed = unsold.filter((r) => r.asked != null);
   const listedValue = listed.reduce((a, r) => a + r.asked, 0);
   const soldMargin = earned - soldCost;
+  const partEarned = unsold.reduce((a, r) => a + partMoney(r), 0); // some packages of a lot sold, others left
 
+  const earnedAll = earned + partEarned, profit = earnedAll - spent;
   const counts = chipCounts();
   const be = breakEven(profit);
   document.body.classList.toggle('selecting', SELECT);
@@ -1034,7 +1092,7 @@ function render() {
       <div class="kpi hero link" data-go="sold,profitHi"><div class="label">Total profit <span class="go">›</span></div><div class="value">${money0(profit)}</div>
         <span class="pill ${profit >= 0 ? 'good' : 'bad'}">${profit >= 0 ? '▲ In profit' : '▼ Recovering cost'}</span>${be ? `<div class="note">${be.line}</div>` : ''}</div>
       <div class="kpi link" data-go="all,new"><div class="label">Total spent <span class="go">›</span></div><div class="value">${money0(spent)}</div><div class="note">Fees and tax included</div></div>
-      <div class="kpi link" data-go="sold,new"><div class="label">Total earned <span class="go">›</span></div><div class="value">${money0(earned)}</div><div class="note">${soldRows.length} items sold</div></div>
+      <div class="kpi link" data-go="sold,new"><div class="label">Total earned <span class="go">›</span></div><div class="value">${money0(earnedAll)}</div><div class="note">${soldRows.length} items sold</div></div>
       <div class="kpi link" data-go="sold,profitHi"><div class="label">Profit on sold <span class="go">›</span></div><div class="value">${money0(soldMargin)}</div>
         <span class="pill ${soldMargin >= 0 ? 'good' : 'bad'}">${soldMargin >= 0 ? '▲' : '▼'} ${soldCost ? Math.round((soldMargin / soldCost) * 100) : 0}% on their cost</span></div>
       <div class="kpi link" data-go="stock,old"><div class="label">In stock <span class="go">›</span></div><div class="value">${unsold.length}</div><div class="note">${money0(stockCost)} at cost · ${listed.length} listed for ${money0(listedValue)}</div></div>
@@ -1044,11 +1102,12 @@ function render() {
     <section ${sec('items')} card" style="margin-bottom:14px">
       <div class="sec-head"><h2>Items${INFO}</h2>${CHEV}</div>
       <div class="sec-body">
-      <div class="h2sub desc">Tap an item to enter what you asked or sold it for. <b>Select</b> lets you tick several items and mark them sold together (one total price, split between them) or move them to another group or shelf. After any save, <b>Undo</b> shows for a few seconds. <b>Check new prices</b> asks the Mac to look up real prices on the Mega Savers site now (it also runs every day at 4 PM). The Mac must be on; you get the "New items" email when it's done.</div>
+      <div class="h2sub desc">Tap an item to enter what you asked or sold it for. <b>Select</b> lets you tick several items and mark them sold together (one total price, split between them) or move them to another group or shelf. After any save, <b>Undo</b> shows for a few seconds. <b>Ready to post</b> = picked up and not listed yet. <b>Not here yet</b> = on the way or waiting at the store (from the store's emails). <b>×3</b> = three left (the same items you ticked, or several packages in one lot). Outlined <b>f</b> = published on Facebook. <b>Check new prices</b> asks the Mac to look up real prices on the Mega Savers site now (it also runs every day at about 5 PM). The Mac must be on; you get the "New items" email when it's done.</div>
       <div class="pcheck"><span id="pcStatus">${priceCheckText()}</span><button class="chip" id="pcBtn" ${PRICE_CHECK.requested ? 'disabled' : ''}>${PRICE_CHECK.requested ? 'Requested' : 'Check new prices'}</button></div>
+      ${pickLine()}
       <div class="toolbar">
         <div class="chips" id="chips">
-          ${[['all', 'All'], ['stock', 'In stock'], ['listed', 'Listed'], ['sold', 'Sold'], ['old', '60+ days']].map(([k, l]) => `<button class="chip ${FILTER === k ? 'on' : ''}" data-f="${k}">${l}<span class="n" data-n="${k}">${counts[k]}</span></button>`).join('')}
+          ${[['all', 'All'], ['stock', 'In stock'], ['listed', 'Listed'], ['sold', 'Sold'], ['old', '60+ days']].concat(PACKS ? [['post', 'Ready to post'], ['way', 'Not here yet']] : []).map(([k, l]) => `<button class="chip ${FILTER === k ? 'on' : ''}" data-f="${k}">${l}<span class="n" data-n="${k}">${counts[k]}</span></button>`).join('')}
           ${FILTER === 'keys' && KEYSET ? `<button class="chip on" data-f="all" aria-label="Stop showing these">${esc(KEYLABEL)}<span class="n" data-n="keys">${counts.keys}</span> ×</button>` : ''}
           <button class="chip act ${SELECT ? 'on-sel' : ''}" id="selBtn">${SELECT ? 'Done' : 'Select'}</button>
         </div>
@@ -1122,6 +1181,7 @@ function render() {
       </div>
     </section>`;
 
+  if ($('pickLine')) $('pickLine').onclick = () => showKeys(ROWS.filter((r) => r.sold == null && whereOf(r) === 'ready').map((r) => r.key), 'To pick up');
   wireSections();
   drawChart();
   drawTable();
@@ -1214,7 +1274,7 @@ window.addEventListener('scroll', () => {
 function chipCounts() {
   const found = searchRows(ROWS.filter((r) => GROUP === 'all' || r.group === GROUP), QUERY).list;
   const n = {};
-  ['all', 'stock', 'listed', 'sold', 'old', 'keys'].forEach((k) => { n[k] = found.filter((r) => matchFilter(r, k)).length; });
+  ['all', 'stock', 'listed', 'sold', 'old', 'post', 'way', 'keys'].forEach((k) => { n[k] = found.filter((r) => matchFilter(r, k)).length; });
   return n;
 }
 function updChips() {
@@ -1228,6 +1288,8 @@ function matchFilter(r, f = FILTER) {
   if (f === 'stock') return r.sold == null;          // everything not sold yet (incl. listed)
   if (f === 'listed') return r.sold == null && r.asked != null;
   if (f === 'old') return r.sold == null && r.age >= 60;
+  if (f === 'post') return toPost(r);
+  if (f === 'way') return r.sold == null && whereOf(r) !== 'home';
   return r.sold != null;                                    // sold
 }
 
@@ -1271,7 +1333,7 @@ function drawTable() {
     const p = r.sold != null ? r.sold - r.total : null;
     return `<tr data-k="${esc(r.key)}" class="${SELECT && SEL.has(r.key) ? 'sel' : ''}">
       <td class="muted hide-sm" style="white-space:nowrap">${fmtDate(r.date)}</td>
-      <td class="item"><div class="iname">${SELECT ? '<span class="ck"></span>' : ''}${r.sold == null ? fbBadge(r.key) : ''}${esc(r.item)}</div><div class="imeta"><span class="date-sm">${fmtDate(r.date)} · </span>${r.sold == null && r.age >= 30 ? `<span style="color:var(--amber)">${r.age} days</span> · ` : ''}Lot ${esc(r.lot)} · ${esc(r.group)}${r.spot && r.sold == null ? `<span class="spot">${esc(r.spot)}</span>` : ''}<span class="hide-sm"> · <span class="nw">${esc(r.invoice)}</span></span></div></td>
+      <td class="item"><div class="iname">${SELECT ? '<span class="ck"></span>' : ''}${r.sold == null ? fbBadge(r.key) : ''}${r.sold == null && unitsOf(r) > 1 ? `<span class="samen">×${unitsOf(r)}</span>` : ''}${esc(r.item)}</div><div class="imeta">${r.sold == null && whereOf(r) !== 'home' ? (r.ready ? `<span style="color:var(--amber)">At the store, ${leftText(pickLeft(r))}</span> · ` : 'On the way · ') : ''}${r.sold == null && partSold(r) ? `<span class="pos">${partSold(r)} of ${r.pcs} sold, ${money(partMoney(r))}</span> · ` : ''}<span class="date-sm">${fmtDate(r.date)} · </span>${r.sold == null && r.age >= 30 ? `<span style="color:var(--amber)">${r.age} days</span> · ` : ''}Lot ${esc(r.lot)} · ${esc(r.group)}${r.spot && r.sold == null ? `<span class="spot">${esc(r.spot)}</span>` : ''}<span class="hide-sm"> · <span class="nw">${esc(r.invoice)}</span></span></div></td>
       <td class="num" data-l="Cost">${money(r.total)}<div class="imeta">bid ${money(r.paid)}</div></td>
       <td class="num hide-sm">${r.asked != null ? money(r.asked) : '<span class="muted">—</span>'}</td>
       <td class="num"${r.sold != null ? ' data-l="Sold"' : ''}>${r.sold != null ? money(r.sold) + `<div class="imeta profit-sm"><span class="${p >= 0 ? 'pos' : 'neg'}">${p >= 0 ? '+' : ''}${money(p)}</span></div>` : `<span class="status ${st}">${st === 'listed' ? 'Listed' : 'In stock'}</span>`}</td>
@@ -1305,7 +1367,7 @@ function drawTable() {
 }
 
 // Nothing found: say where we looked, offer to clear the search or look in all items.
-const FILTER_NAMES = { all: 'All', stock: 'In stock', listed: 'Listed', sold: 'Sold', old: '60+ days', keys: 'this list' };
+const FILTER_NAMES = { all: 'All', stock: 'In stock', listed: 'Listed', sold: 'Sold', old: '60+ days', post: 'Ready to post', way: 'Not here yet', keys: 'this list' };
 function emptyHtml() {
   const q = QUERY.trim();
   const narrowed = FILTER !== 'all' || GROUP !== 'all';
@@ -1630,7 +1692,9 @@ function drawChart() {
   const missing = sold.length - dated.length;
   document.getElementById('statSub').textContent = 'Per week. Spent = everything bought that week, fees and tax included. Earned = items sold that week (by date sold). Tap a week for the numbers.' +
     (missing ? ` ${missing} sold item${missing === 1 ? ' has' : 's have'} no date sold and ${missing === 1 ? "isn't" : "aren't"} shown.` : '');
-  drawWeekly('chart', ROWS.map((r) => ({ date: r.date, amount: r.total })), dated.map((r) => ({ date: r.dateSold, amount: r.sold })));
+  drawWeekly('chart', ROWS.map((r) => ({ date: r.date, amount: r.total })), dated.map((r) => ({ date: r.dateSold, amount: r.sold - Math.min(r.sold, partMoney(r)) }))
+    .concat(...ROWS.map((r) => (r.part || []).map((x) => ({ date: x[1], amount: Number(x[0]) }))))
+    .filter((x) => x.amount > 0));
 }
 
 function weekStart(iso) {
@@ -1728,9 +1792,69 @@ function openEdit(key, fbOpen) {
   const d = dropFor(r);
   $('eDrop').innerHTML = d ? `<div class="dropline"><span>Price drop: <b>${money0(d.price)}</b> · −${d.pct}%, ${d.known ? 'listed' : 'bought'} ${d.days} days ago${d.below ? ' · <span class="neg">below cost</span>' : ''}</span><button class="chip" id="eDropUse">Use</button></div>` : '';
   if (d) $('eDropUse').onclick = () => { $('eAsked').value = d.price; };
+  howMany();
+  drawPieces(r);
+  drawSame(r);
   showListing(r);
   document.querySelector('#veil .sheet').scrollTop = 0;
   document.getElementById('veil').classList.add('open');
+}
+
+// "How many did you sell?": only for a lot with several packages, once a price sold is typed.
+function howMany() {
+  const r = EDIT, n = r.sold == null ? unitsLeft(r) : 1, show = n > 1 && $('eSold').value.trim() !== '';
+  if (show && $('eHow').hidden) $('eCount').innerHTML = '<option value="">Choose…</option>' + Array.from({ length: n }, (_, i) => `<option value="${i + 1}">${i + 1 === n ? `All ${n} left` : i + 1}</option>`).join('');
+  $('eHow').hidden = !show;
+}
+// "Packages in this lot": 2 when the store wrote [2pc]; you can correct it.
+function drawPieces(r, open) {
+  const box = $('ePcs'), n = r.pcs || 1, gone = partSold(r);
+  if (!open) {
+    box.innerHTML = `<div class="top"><span>Packages in this lot: <b>${n}</b>${r.sold != null ? (n > 1 ? ', all sold' : '') : gone ? `, <b>${unitsLeft(r)} left</b> (sold ${gone} for ${money(partMoney(r))})` : ''}</span><button class="chip" id="pcOpen">Change</button></div>`;
+    $('pcOpen').onclick = () => drawPieces(r, true);
+    return;
+  }
+  const ask = r.sold != null && !gone;
+  box.innerHTML = `<div class="top">A set in one package ("2 Pack") counts as 1.</div><div class="btnrow"><label>Packages <input id="pcN" inputmode="numeric" value="${n}"></label>${ask ? `<label>Sold <input id="pcS" inputmode="numeric" value="${n}"></label>` : ''}</div>
+    <div class="btnrow"><button class="chip" id="pcSave">Save</button><button class="chip" id="pcX">Cancel</button></div>`;
+  $('pcX').onclick = () => drawPieces(r);
+  $('pcSave').onclick = () => {
+    const b = $('pcSave'), v = num($('pcN').value.trim()), s = ask ? num($('pcS').value.trim()) : null;
+    if (!(v >= 1) || v % 1 || (ask && (!(s >= 1) || s % 1 || s > v))) return alert('Type whole numbers: how many packages' + (ask ? ', and how many of them are sold.' : '.'));
+    b.disabled = true; b.textContent = 'Saving…';
+    google.script.run.withSuccessHandler((res) => { takePieces(r, res); if (EDIT === r) openEdit(r.key); rerender(); toast('Saved'); })
+      .withFailureHandler((e) => { b.disabled = false; b.textContent = 'Save'; alert('Not saved: ' + e.message); }).setPieces(KEY, r.key, v, ask ? s : '');
+  };
+}
+function takePieces(r, v) { takeNew(r, v); r.pcs = v.pcs > 1 ? v.pcs : 0; r.part = v.part && v.part.length ? v.part : null; }
+
+// "Same items": the app finds items with the same name, you tick the ones that are exactly the same (size, colour).
+// From then on it counts them: ×3 in the list, one less with every sale.
+const nameKey = (r) => String(r.item).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 60);
+function drawSame(r, open) {
+  const box = $('eSame'), nk = nameKey(r);
+  const like = r.sold != null ? [] : ROWS.filter((x) => x !== r && x.sold == null && (nameKey(x) === nk || (r.same && x.same === r.same)));
+  if (!like.length) { box.innerHTML = ''; return; }
+  const mine = sameLeft(r), home = mine.filter((x) => whereOf(x) === 'home').length;
+  if (!open) {
+    box.innerHTML = `<div class="top">${mine.length > 1 ? `<span>Same item: <b>${unitsOf(r)} in stock</b>${unitsOf(r) > mine.length ? ` in ${mine.length} lots` : ''}${home < mine.length ? ` (${home} at home)` : ''}</span>` : `<span>${like.length} more with the same name</span>`}<button class="chip" id="smOpen">${mine.length > 1 ? 'Change' : 'Count them'}</button></div>`;
+    $('smOpen').onclick = () => drawSame(r, true);
+    return;
+  }
+  const line = (x) => `Lot ${esc(x.lot)} · ${fmtDate(x.date).replace(/, \d{4}$/, '')}${x.retail ? ' · retail ' + money(x.retail) : ''}${x.spot ? ' · ' + esc(x.spot) : ''}${whereOf(x) === 'home' ? '' : ' · not here yet'}`;
+  box.innerHTML = `<div class="top">Tick only the ones that are exactly the same (size and colour) as lot ${esc(r.lot)}${r.retail ? ', retail ' + money(r.retail) : ''}:</div>` +
+    like.map((x) => `<label><input type="checkbox" value="${esc(x.key)}" ${r.same && x.same === r.same ? 'checked' : ''}><span>${line(x)}</span></label>`).join('') +
+    `<div class="btnrow"><button class="chip" id="smSave">Save</button><button class="chip" id="smX">Cancel</button></div>`;
+  $('smX').onclick = () => drawSame(r);
+  $('smSave').onclick = () => {
+    const b = $('smSave'), keys = [r.key].concat([...box.querySelectorAll('input:checked')].map((i) => i.value));
+    b.disabled = true; b.textContent = 'Saving…';
+    google.script.run.withSuccessHandler((map) => {
+      ROWS.forEach((x) => { x.same = (map || {})[x.key] || ''; });
+      if (EDIT === r) drawSame(r);
+      drawTable(); toast('Saved');
+    }).withFailureHandler((e) => { b.disabled = false; b.textContent = 'Save'; alert('Not saved: ' + e.message); }).saveSame(KEY, keys);
+  };
 }
 
 function priceCheckText() {
@@ -1752,13 +1876,16 @@ const fbBadge = (k, tag) => FB[k] ? `<${tag || 'span'} class="fbf ${FB[k]}" data
 /** Facebook line in the Listing block: "Fill on Mac" if never tried; otherwise the f, and (tapped) what happened + "Draft again". */
 function fbBlock(r, l) {
   const st = FB[r.key];
-  if (!st) return `<div class="lst-btns"><button class="chip" id="lMac">Fill on Mac</button></div>`;
+  const pub = r.sold == null && st !== 'l' && st !== 'q' ? '<button class="chip" id="lPub">Published</button>' : '';
+  if (!st) return `<div class="lst-btns"><button class="chip" id="lMac">Fill on Mac</button>${pub}</div>`;
   const f = l.fb || {};
   const text = st === 'q' ? 'Waiting for the Mac (about a minute when it is on)'
+    : st === 'l' ? 'On Facebook' + (f.when ? ' since ' + esc(f.when.replace(/, 12:00 AM$/, '')) : '')
     : st === 'd' ? 'Facebook draft saved' + (f.when ? ' ' + esc(f.when) : '')
     : 'Facebook draft failed' + (f.when ? ' ' + esc(f.when) : '') + (f.detail ? ': ' + esc(f.detail) : '');
-  return `<div class="lst-fbrow">${fbBadge(r.key, 'button')}<span class="lst-fb ${st === 'p' ? 'neg' : ''}">${st === 'q' ? 'Draft on its way' : st === 'd' ? 'Draft saved' : 'Draft failed'}</span></div>
-    ${FB_OPEN ? `<div class="lst-fbopen"><div class="lst-fb ${st === 'p' ? 'neg' : ''}">${text}</div>${st === 'q' ? '' : '<button class="chip" id="lMac">Draft again</button>'}</div>` : ''}`;
+  return `<div class="lst-fbrow">${fbBadge(r.key, 'button')}<span class="lst-fb ${st === 'p' ? 'neg' : ''}">${{ q: 'Draft on its way', d: 'Draft saved', l: 'Published', p: 'Draft failed' }[st]}</span></div>
+    ${pub ? `<div class="lst-btns">${pub}</div>` : ''}
+    ${FB_OPEN ? `<div class="lst-fbopen"><div class="lst-fb ${st === 'p' ? 'neg' : ''}">${text}</div>${st === 'q' || st === 'l' ? '' : '<button class="chip" id="lMac">Draft again</button>'}</div>` : ''}`;
 }
 
 function showListing(r) {
@@ -1768,7 +1895,7 @@ function showListing(r) {
     if (EDIT !== r) return;
     if (l && l.lookingUp) pollListing(r); else delete POLL_T0[r.key];
     if (!l || !(l.title || l.site)) {
-      // No listing yet (not reached by the 4 PM check, or skipped while it had a price / was sold): offer it now.
+      // No listing yet (not reached by the daily check, or skipped while it had a price / was sold): offer it now.
       if (r.sold != null && !(l && l.lookingUp)) { box.innerHTML = ''; return; }
       box.innerHTML = `<div class="lst-h">Listing</div>` + (l && l.lookingUp
         ? `<div class="lst-wait">Writing it… the Mac is looking it up on Mega Savers (about a minute when it is on)</div>`
@@ -1823,6 +1950,21 @@ function showListing(r) {
     });
     const fbf = box.querySelector('.lst-fbrow [data-fb]');
     if (fbf) fbf.onclick = () => { FB_OPEN = !FB_OPEN; draw(l); };
+    const pubB = document.getElementById('lPub');
+    if (pubB) pubB.onclick = () => {
+      const price = num($('eAsked').value.trim()) != null ? num($('eAsked').value.trim()) : l.price != null ? Math.round(l.price) : null;
+      if (price == null || price < 0) return alert('Type the price you asked first.');
+      const was = { asked: r.asked, fb: FB[r.key] || '', since: r.askedSince || '' };
+      const send = (asked, undo, ok) => google.script.run.withSuccessHandler((res) => {
+        if (res.conflict) { pubB.disabled = false; pubB.textContent = 'Published'; return tookOver(r, res); }
+        Object.assign(r, res); delete LISTINGS[r.key]; ok();
+      }).withFailureHandler((e) => { pubB.disabled = false; pubB.textContent = 'Published'; alert('Not saved: ' + e.message); }).fbPublished(KEY, r.key, asked == null ? '' : asked, undo, baseOf(r));
+      pubB.disabled = true; pubB.textContent = 'Saving…';
+      send(price, '', () => {
+        FB[r.key] = 'l'; $('veil').classList.remove('open'); rerender();
+        toast('Published for ' + money0(price), () => send(was.asked, was.fb || 'none', () => { if (was.fb) FB[r.key] = was.fb; else delete FB[r.key]; rerender(); toast('Undone'); }));
+      });
+    };
     const mac = document.getElementById('lMac');
     if (mac) mac.onclick = () => {
       const label = mac.textContent;
@@ -1893,7 +2035,7 @@ function updatePreview() {
 }
 
 document.getElementById('eSold').oninput = () => {
-  updatePreview();
+  updatePreview(); howMany();
   // Price sold and date sold go together: clearing the price clears the date (kept aside in case
   // the price is typed again), typing a price fills the date (the kept one, else today).
   const d = document.getElementById('eDate');
@@ -1905,10 +2047,19 @@ document.getElementById('veil').onclick = (e) => { if (e.target.id === 'veil') d
 // Wide screens show the item screen as a right-side panel (CSS); body.side makes room for it.
 new MutationObserver(() => document.body.classList.toggle('side', document.getElementById('veil').classList.contains('open')))
   .observe(document.getElementById('veil'), { attributes: true, attributeFilter: ['class'] });
+// The other phone changed this item after this page loaded it: nothing was saved, show the newer values.
+const baseOf = (r) => ({ asked: r.asked, sold: r.sold, dateSold: r.dateSold || '' });
+const valText = (v) => v.sold != null ? `sold for ${money(v.sold)}${v.dateSold ? ' on ' + fmtDate(v.dateSold) : ''}` : v.asked != null ? `asked ${money(v.asked)}, not sold` : 'no prices, not sold';
+function takeNew(r, v) { r.asked = v.asked; r.sold = v.sold; r.dateSold = v.dateSold || null; r.badSold = null; }
+function tookOver(r, v) {
+  takeNew(r, v); rerender();
+  if (EDIT === r && $('veil').classList.contains('open')) openEdit(r.key);
+  alert('Not saved: this item was just changed on another phone.\n\nNow in the Sheet: ' + valText(v) + '.\n\nThe item shows the new values. If yours are right, type them again and save.');
+}
 document.getElementById('eSave').onclick = () => {
   const btn = document.getElementById('eSave');
   const asked = document.getElementById('eAsked').value.trim();
-  const sold = document.getElementById('eSold').value.trim();
+  let sold = document.getElementById('eSold').value.trim();
   if ((asked && num(asked) == null) || (sold && num(sold) == null)) { alert('Please type prices as numbers, like 25 or 12.50'); return; }
   // Things that can't be right: say so and outline the field instead of saving something broken.
   const dEl = document.getElementById('eDate');
@@ -1922,19 +2073,33 @@ document.getElementById('eSave').onclick = () => {
   const today = new Date().toLocaleDateString('en-CA');
   if (dEl.value && dEl.value > today) return need('eDate', 'The date sold is in the future.');
   if (dEl.value && EDIT.date && dEl.value < EDIT.date) return need('eDate', 'The date sold is before the day it was bought (' + fmtDate(EDIT.date) + ').');
+  const cnt = $('eHow').hidden ? 0 : Number($('eCount').value);
+  if (!$('eHow').hidden && !cnt) return need('eCount', 'This lot has ' + EDIT.pcs + ' packages. Choose how many you sold for this price.');
   document.querySelectorAll('#veil .need').forEach((x) => x.classList.remove('need'));
   btn.disabled = true; btn.textContent = 'Saving…';
   const row = EDIT;
+  const piece = cnt && cnt < unitsLeft(row) ? { count: cnt, price: num(sold), date: dEl.value } : null; // some packages stay
+  const saveDate = piece ? '' : dEl.value;
+  if (piece) sold = '';
   const prev = { asked: row.asked, sold: row.sold, dateSold: row.dateSold || '', askedSince: row.askedSince || '', place: Object.assign({}, PLACES[row.key] || {}) };
   google.script.run
     .withSuccessHandler((r) => {
+      if (r.conflict) { btn.disabled = false; btn.textContent = 'Save'; return tookOver(row, r); }
       Object.assign(row, r);
       row.badSold = null;
       let placeChanged = false;
       const done = () => {
+        if (piece && !piece.saved) { // last step, so trying again after an error can't count it twice
+          google.script.run.withSuccessHandler((v) => { takePieces(row, v); piece.saved = 1; done(); })
+            .withFailureHandler((e) => { btn.disabled = false; btn.textContent = 'Save'; alert('The sale is not saved: ' + e.message); })
+            .sellPiece(KEY, row.key, piece.count, piece.price, piece.date, partSold(row));
+          return;
+        }
         btn.disabled = false; btn.textContent = 'Save';
         document.getElementById('veil').classList.remove('open');
         rerender();
+        if (piece) return toast(`Sold ${piece.count}, ${unitsLeft(row)} left`, () => google.script.run.withSuccessHandler((v) => { takePieces(row, v); undoEdit(row, prev, placeChanged); })
+          .withFailureHandler((e) => alert('Undo failed: ' + e.message)).undoPiece(KEY, row.key, partSold(row)));
         toast('Saved', () => undoEdit(row, prev, placeChanged));
       };
       const g = document.getElementById('eGroup').value, sp = document.getElementById('eSpot').value;
@@ -1950,18 +2115,19 @@ document.getElementById('eSave').onclick = () => {
         .savePlace(KEY, row.key, row.item, g, sp);
     })
     .withFailureHandler((e) => { btn.disabled = false; btn.textContent = 'Save'; alert('Not saved: ' + e.message); })
-    .saveItem(KEY, row.key, asked, sold, document.getElementById('eDate').value);
+    .saveItem(KEY, row.key, asked, sold, saveDate, undefined, baseOf(row));
 };
 // Undo the last item save: old prices (and old asking-price date), and old group / spot if those changed.
 function undoEdit(row, prev, placeChanged) {
   google.script.run
     .withSuccessHandler((r) => {
+      if (r.conflict) return tookOver(row, r);
       Object.assign(row, r);
       if (!placeChanged) { rerender(); toast('Undone'); return; }
       sendPlaces([{ key: row.key, item: row.item, group: prev.place.group || '', spot: prev.place.spot || '' }], () => toast('Undone'));
     })
     .withFailureHandler((e) => alert('Undo failed: ' + e.message))
-    .saveItem(KEY, row.key, prev.asked == null ? '' : prev.asked, prev.sold == null ? '' : prev.sold, prev.dateSold, prev.askedSince);
+    .saveItem(KEY, row.key, prev.asked == null ? '' : prev.asked, prev.sold == null ? '' : prev.sold, prev.dateSold, prev.askedSince, baseOf(row), true);
 }
 
 const $ = (id) => document.getElementById(id);
@@ -1982,24 +2148,28 @@ function toast(msg, undo) {
 
 // Save prices for several items in one go; the note offers Undo (puts the old values back).
 function sendRows(items, ok, fail) {
+  items = items.map((it) => { const r = ROWS.find((x) => x.key === it.key); return Object.assign({}, it, r ? { base: baseOf(r) } : {}); });
   google.script.run
     .withSuccessHandler((res) => {
+      const lost = [];
       items.forEach((it) => {
         const r = ROWS.find((x) => x.key === it.key), v = res && res[it.key];
         if (!r || !v) return;
+        if (v.conflict) { takeNew(r, v); lost.push(`${r.item.slice(0, 40)}: ${valText(v)}`); return; }
         r.asked = v.asked; r.sold = v.sold; r.dateSold = v.dateSold || null; r.badSold = null;
         if ('askedSince' in v) r.askedSince = v.askedSince;
       });
       rerender();
-      if (ok) ok();
+      if (lost.length < items.length && ok) ok(); else if (fail) fail();
+      if (lost.length) alert(`${lost.length} not saved, just changed on another phone. Now in the Sheet:\n\n` + lost.join('\n'));
     })
     .withFailureHandler((e) => { if (fail) fail(e); alert('Not saved: ' + e.message); })
     .saveMany(KEY, items);
 }
-function saveRows(changes, label, fail) {
-  const before = changes.map(({ r }) => ({ key: r.key, asked: r.asked, sold: r.sold, dateSold: r.dateSold || '', askedSince: r.askedSince || '' }));
+function saveRows(changes, label, fail, ok) {
+  const before = changes.map(({ r }) => ({ key: r.key, asked: r.asked, sold: r.sold, dateSold: r.dateSold || '', askedSince: r.askedSince || '', exact: true }));
   sendRows(changes.map((c) => ({ key: c.r.key, asked: c.asked, sold: c.sold, dateSold: c.dateSold || '' })),
-    () => toast('Saved · ' + label, () => sendRows(before, () => toast('Undone'))), fail);
+    () => { toast('Saved · ' + label, () => sendRows(before, () => toast('Undone'))); if (ok) ok(); }, fail);
 }
 function sendPlaces(list, ok, fail) {
   google.script.run
@@ -2265,16 +2435,100 @@ function dataProblems() {
 }
 const allProblems = () => SRV_PROBLEMS.concat(dataProblems());
 function updBang() {
-  $('bang').classList.toggle('show', allProblems().length > 0);
+  $('bang').classList.toggle('show', allProblems().length + syncList('app').length + syncList('fb').length > 0);
   if ($('veil5').classList.contains('open')) drawProblems();
 }
 const FIX_SENT = {}; // fixes already started (button shows "Sent")
+// ---- Sold in one place, not in the other. One tap does all of a kind, always after "Are you sure?".
+let SYNC_ASK = '', SYNC_MSG = '', SYNC_BUSY = false;
+const rowOf = (k) => ROWS.find((r) => r.key === k);
+const syncList = (w) => SYNC[w].filter((x) => { const r = rowOf(x.key); return r && (w === 'app' ? r.sold == null : r.sold != null); });
+const syncCan = (w) => syncList(w).filter((x) => !x.ask && !x.wait);
+const syncYes = (w, n) => w === 'app' ? `Mark ${n} as sold in the app` : `Mark ${n} as sold on Facebook`;
+const syncNote = (x) => x.err ? 'Not done: ' + x.err : x.wait ? 'The Mac is marking it on Facebook now. This can take 10 minutes.' :
+  ({ pcs: `This lot had ${x.pcs} packages. Open the item and say how many are sold.`, lots: 'You have several lots with this name. Open the one that was sold.', many: 'Several listings with this name are for sale on Facebook. Mark the right one there yourself.', price: 'No price on Facebook. Open the item and type it.' })[x.ask] || '';
+const syncInfo = (w, x) => `Lot ${esc(x.lot)} · bought ${fmtDate(x.date)} · you paid ${money(x.cost)} · ` + (w === 'app' ? `price on Facebook ${money(x.price || 0)}` : `sold for ${money(x.sold || 0)} on ${fmtDate(x.dateSold)}`);
+const syncName = (x) => esc(x.item.length > 90 ? x.item.slice(0, 90) + '…' : x.item);
+const SYNC_T = { app: ['Sold on Facebook, but not in the app', 'You marked these as sold on Facebook. The app still counts them as in stock.'], fb: ['Sold in the app, but still for sale on Facebook', 'These are sold, but people can still see them on Facebook and write to you.'] };
+function drawSync() {
+  const box = $('pSync'), nA = syncCan('app').length, nF = syncCan('fb').length;
+  const msg = SYNC_MSG ? `<div class="syncmsg">${esc(SYNC_MSG)}</div>` : '';
+  if (SYNC_BUSY) { box.innerHTML = '<div class="sync"><h4>Working…</h4><p>This takes a few seconds.</p></div>'; return true; }
+  if (SYNC_ASK) {
+    const kinds = SYNC_ASK === 'both' ? ['app', 'fb'] : [SYNC_ASK], use = kinds.filter((w) => syncCan(w).length), shown = {};
+    if (use.length) {
+      const say = { app: 'These will be marked as sold <b>in the app</b>, with the price from Facebook. Sold for a different price? Open the item afterwards and change it.', fb: 'These will be marked as sold <b>on Facebook</b>. Your Mac does it within about 10 minutes, if it is on and awake.' };
+      box.innerHTML = `<div class="sync"><h4>Are you sure?</h4>` + use.map((w) => { shown[w] = syncCan(w); return `<p>${say[w]}</p>` + shown[w].map((x) => `<label class="srow tick"><input type="checkbox" checked data-tick="${esc(x.key)}"><span><b>${syncName(x)}</b><div class="pd">Lot ${esc(x.lot)}${w === 'app' ? ` · sold for ${money(x.price)} · ${fmtDate(x.day)}` : ''}</div></span></label>`).join(''); }).join('') +
+        '<p>Untick what you want to leave as it is. The app then stops asking about it.</p>' +
+        `<div class="btnrow"><button class="chip go" id="syYes"></button><button class="chip" id="syNo">No, go back</button></div></div>`;
+      $('syNo').onclick = () => { SYNC_ASK = ''; drawProblems(); };
+      const off = () => new Set([...box.querySelectorAll('[data-tick]')].filter((i) => !i.checked).map((i) => i.dataset.tick));
+      const label = () => { const o = off(), n = (w) => (shown[w] || []).filter((x) => !o.has(x.key)).length, a = n('app'), f = n('fb');
+        $('syYes').textContent = a && f ? `Yes, mark ${a} in the app and ${f} on Facebook` : a || f ? 'Yes, ' + syncYes(a ? 'app' : 'fb', a || f).replace(/^M/, 'm') : 'Yes, leave all as they are'; };
+      box.querySelectorAll('[data-tick]').forEach((i) => i.onchange = label); label();
+      $('syYes').onclick = () => {
+        const o = off(), leave = [], use2 = {};
+        Object.keys(shown).forEach((w) => { const go = shown[w].filter((x) => !o.has(x.key)); if (go.length) use2[w] = go; shown[w].filter((x) => o.has(x.key)).forEach((x) => leave.push([w, x.key])); });
+        SYNC_BUSY = true; drawProblems(); leaveSync(leave, (said) => doSync(use2, said));
+      };
+      return true;
+    }
+    SYNC_ASK = ''; SYNC_MSG = SYNC_MSG || 'Nothing left to do here: this is already done.';
+    return drawSync();
+  }
+  const part = (w) => { const l = syncList(w), n = syncCan(w).length; return !l.length ? '' : `<div class="sync"><h4>${SYNC_T[w][0]} (${l.length})</h4><p>${SYNC_T[w][1]}</p>` +
+    l.map((x) => `<div class="srow"><b>${syncName(x)}</b><div class="pd">${syncInfo(w, x)}</div>${syncNote(x) ? `<div class="note2">${esc(syncNote(x))}</div>` : x.auto ? `<div class="note2">If you do nothing, this is marked by itself on ${fmtDate(x.auto)} in the evening.</div>` : ''}
+      <div class="btnrow"><button class="chip" data-syopen="${esc(x.key)}">Open item</button>${x.wait ? '' : `<button class="chip" data-syleave="${esc(x.key)}" data-w="${w}">${w === 'app' ? 'It is not sold' : 'Keep it on Facebook'}</button>`}</div></div>`).join('') +
+    (n ? `<button class="chip go" data-sy="${w}">${syncYes(w, n)}</button>` : '') + '</div>'; };
+  box.innerHTML = msg + part('app') + part('fb') + (nA && nF ? `<div class="sync"><button class="chip go" data-sy="both">Do both: ${nA} in the app and ${nF} on Facebook</button></div>` : '');
+  box.querySelectorAll('[data-sy]').forEach((b) => b.onclick = () => askSync(b.dataset.sy));
+  box.querySelectorAll('[data-syopen]').forEach((b) => b.onclick = () => { closeProblems(); openEdit(b.dataset.syopen); });
+  box.querySelectorAll('[data-syleave]').forEach((b) => b.onclick = () => {
+    const w = b.dataset.w, k = b.dataset.syleave;
+    if (!confirm(w === 'app' ? 'It is NOT sold?\n\nThe app keeps it in stock and stops asking about it.' : 'Keep it for sale on Facebook?\n\nThe app stops asking about it.')) return;
+    b.disabled = true;
+    google.script.run.withSuccessHandler(() => { SYNC[w] = SYNC[w].filter((x) => x.key !== k); updBang(); })
+      .withFailureHandler((e) => { b.disabled = false; alert('Not saved: ' + e.message); }).fixProblem(KEY, leaveId(w, k));
+  });
+  return false;
+}
+function askSync(w) { SYNC_ASK = w; SYNC_MSG = ''; if (!$('veil5').classList.contains('open')) openProblems(); else drawProblems(); $('veil5').querySelector('.sheet').scrollTop = 0; }
+// Only the items that were on the screen when Yes was pressed. Done twice = nothing changes (the server compares first).
+const leaveId = (w, k) => 'ok:' + (w === 'app' ? 'fbsold:' : 'fbactive:') + k;
+function leaveSync(list, next, n = 0) { // one after the other, then the rest
+  if (!list.length) return next(n ? [`${n} left as ${n > 1 ? 'they are' : 'it is'}.`] : []);
+  const [w, k] = list[0];
+  google.script.run.withSuccessHandler(() => { SYNC[w] = SYNC[w].filter((x) => x.key !== k); leaveSync(list.slice(1), next, n + 1); })
+    .withFailureHandler((e) => { SYNC_BUSY = false; SYNC_ASK = ''; SYNC_MSG = 'Nothing was marked. ' + e.message; drawProblems(); }).fixProblem(KEY, leaveId(w, k));
+}
+function doSync(shown, said) {
+  const end = () => { SYNC_ASK = ''; SYNC_BUSY = false; SYNC_MSG = said.join(' '); updBang(); drawProblems(); $('veil5').querySelector('.sheet').scrollTop = 0; };
+  const fb = () => {
+    if (!shown.fb) return end();
+    google.script.run.withSuccessHandler((r) => { SYNC.fb = r.sync.fb; said.push(r.queued ? `The Mac is marking ${r.queued} as sold on Facebook.` : 'Facebook: already done.'); end(); })
+      .withFailureHandler((e) => { said.push('Facebook: not done. ' + e.message); end(); }).fbMarkSold(KEY, shown.fb.map((x) => x.key));
+  };
+  if (!shown.app) return fb();
+  const ch = shown.app.map((x) => ({ x, r: rowOf(x.key) })).filter(({ r }) => r && r.sold == null).map(({ x, r }) => ({ r, asked: r.asked, sold: x.price, dateSold: x.day }));
+  if (!ch.length) { said.push('App: already done.'); return fb(); }
+  const before = ch.length;
+  saveRows(ch, before + ' sold', () => { said.push('App: not done.'); fb(); }, () => { said.push(`${before} marked as sold in the app.`); fb(); });
+}
+// A button in the weekly email opens the page with #…&do=app / fb / both: show the question, once.
+function emailButton() {
+  const m = location.hash.match(/&do=(app|fb|both)\b/);
+  if (!m) return;
+  try { history.replaceState(null, '', location.pathname + location.hash.replace(/&do=\w+/, '')); } catch (e) {}
+  askSync(m[1]);
+}
+window.addEventListener('hashchange', () => { if (/&do=/.test(location.hash)) load(); }); // the page was already open
 function drawProblems() {
-  const list = allProblems();
-  $('pMeta').textContent = list.length ? `${list.length} unresolved · as of ${new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}` : 'Nothing unresolved right now.';
+  const asking = drawSync(), list = asking ? [] : allProblems(), nSync = syncList('app').length + syncList('fb').length;
+  $('pMeta').textContent = asking ? '' : list.length + nSync ? `${list.length + nSync} unresolved · as of ${new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}` : 'Nothing unresolved right now.';
   $('pBody').innerHTML = list.map((p, i) => `<div class="prob"><div class="pn">${i + 1}.</div>
       <div class="pt"><b>${esc(p.title)}</b><div class="pd">${esc(p.detail || '')}</div>${FIX_SENT[p.id] ? `<div class="note2">${esc(FIX_SENT[p.id])}</div>` : ''}</div>
-      <button class="chip" data-i="${i}" ${FIX_SENT[p.id] && p.fix !== 'claude' ? 'disabled' : ''}>Fix</button></div>`).join('');
+      <button class="chip" data-i="${i}" ${FIX_SENT[p.id] && p.fix !== 'claude' ? 'disabled' : ''}>Fix</button>${p.ok ? `<button class="chip okb" data-ok="${i}">${esc(p.ok)}</button>` : ''}</div>`).join('');
+  $('pBody').querySelectorAll('[data-ok]').forEach((b) => b.onclick = () => { const p = list[Number(b.dataset.ok)]; fixIt({ id: 'ok:' + p.id, was: p.id, fix: 'checked' }, b); });
   $('pBody').querySelectorAll('[data-i]').forEach((b) => b.onclick = () => fixIt(list[Number(b.dataset.i)], b));
 }
 function openProblems() {
@@ -2283,10 +2537,16 @@ function openProblems() {
   $('veil5').querySelector('.sheet').scrollTop = 0;
   $('veil5').classList.add('open');
 }
-const closeProblems = () => $('veil5').classList.remove('open');
+const closeProblems = () => { SYNC_ASK = SYNC_MSG = ''; $('veil5').classList.remove('open'); };
 $('bang').onclick = openProblems;
 $('pClose').onclick = closeProblems;
 $('veil5').onclick = (e) => { if (e.target.id === 'veil5') closeProblems(); };
+// Items list with only these items.
+function showKeys(keys, label, test) {
+  FILTER = 'keys'; KEYSET = new Set(keys); KEYLABEL = label; KEYTEST = test || null; QUERY = ''; SORT = 'new'; GROUP = 'all'; SHOWN = 60;
+  setClosed('items', false); render();
+  const box = document.querySelector('[data-sec="items"]'); if (box) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
 function fixIt(p, btn) {
   if (p.fix === 'item') {
     closeProblems();
@@ -2296,13 +2556,7 @@ function fixIt(p, btn) {
     el.scrollIntoView({ block: 'center' });
     return;
   }
-  if (p.fix === 'list') {
-    closeProblems();
-    FILTER = 'keys'; KEYSET = new Set(p.keys); KEYLABEL = p.label; KEYTEST = p.test || null; QUERY = ''; SORT = 'new'; GROUP = 'all'; SHOWN = 60;
-    setClosed('items', false); render();
-    const box = document.querySelector('[data-sec="items"]'); if (box) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    return;
-  }
+  if (p.fix === 'list') { closeProblems(); showKeys(p.keys, p.label, p.test); return; }
   if (p.fix === 'claude') {
     const msg = `MegaSaver problem (from the dashboard, ${new Date().toLocaleString('en-CA', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}):\n` +
       `${p.title}: ${p.detail || ''}\nProblem id: ${p.id}\n\nRead MegaSaver/PROJECT_NOTES.md first. Fix it, then update the notes.`;
@@ -2317,7 +2571,7 @@ function fixIt(p, btn) {
   google.script.run
     .withSuccessHandler((res) => {
       const msg = (res && res.message) || 'Done.';
-      if (p.fix === 'retry' || p.fix === 'checked') SRV_PROBLEMS = SRV_PROBLEMS.filter((x) => x.id !== p.id);
+      if (p.fix === 'retry' || p.fix === 'checked') SRV_PROBLEMS = SRV_PROBLEMS.filter((x) => x.id !== (p.was || p.id));
       else FIX_SENT[p.id] = msg;
       if (p.fix === 'mac') PRICE_CHECK.requested = true;
       updBang(); drawProblems(); toast(msg);
