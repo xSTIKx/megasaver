@@ -474,10 +474,6 @@
   /* A pop-up is open: the page behind it stays still (the side panel on wide screens leaves the list usable). */
   html.lock { overflow: hidden; overscroll-behavior: none; }
   body.typing .totop { display: none; }
-  /* ← just above the ✓ of the keyboard (a web page can't add a key to Apple's own bar): closes the keyboard, doesn't save. */
-  .kback { position: fixed; right: 14px; bottom: calc(max(var(--kb, 0px), env(safe-area-inset-bottom)) + 10px); z-index: 1; width: 44px; height: 44px; padding: 0; display: none; background: var(--panel-2); color: var(--gold); border: 1px solid var(--line-strong); font: 700 19px/1 var(--sans); border-radius: 50%; box-shadow: 0 8px 22px rgba(0,0,0,.5); cursor: pointer; }
-  @media (min-width: 600px) and (max-width: 819px) { .kback { right: calc(50vw - 266px); } } /* inside the window, which is 560 px wide there */
-  #veil.typing .kback { display: block; } /* until the window is back in place: hidden sooner, the tap would land on what is under it */
   #veil .fields { scroll-margin-top: calc(10px + env(safe-area-inset-top)); }
   @media (min-width: 600px) and (max-width: 700px) { #veil .fields { scroll-margin-top: 10px; } }
   .unsaved { margin-top: 10px; font-size: 13px; color: var(--gold-soft); }
@@ -601,7 +597,6 @@
     </div>
     <button class="btn-remove" id="eRemove">Remove item (not received / refunded)</button>
   </div>
-  <button class="kback" id="eBack" aria-label="Close the keyboard without saving">←</button>
 </div>
 
 <div class="veil" id="veil2">
@@ -624,7 +619,7 @@
 
 <script>
 (function () {
-  const BUILD = '20261225140526';
+  const BUILD = '20261225230505';
   async function check() {
     try {
       const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
@@ -2254,7 +2249,6 @@ function saveFromKeys() { FROM_KEYS = true; document.getElementById('eSave').cli
 document.getElementById('eCancel').onclick = () => document.getElementById('veil').classList.remove('open');
 function closeEdit() { keepDraft(); document.getElementById('veil').classList.remove('open'); }
 document.getElementById('veil').onclick = (e) => { if (e.target.id === 'veil') closeEdit(); };
-document.getElementById('eBack').onclick = hideKeyboard;
 // Keyboard closed and the item at its top: pulling it down closes it, the same as a tap beside it (Roman's video, Dec 25).
 // Decided on the first move: scrolling, a sideways swipe on the photos or a long press stays what it was. The swipe that
 // closes the keyboard (TOUCH.hold) never closes the item too.
