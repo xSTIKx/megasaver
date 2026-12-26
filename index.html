@@ -474,6 +474,10 @@
   /* A pop-up is open: the page behind it stays still (the side panel on wide screens leaves the list usable). */
   html.lock { overflow: hidden; overscroll-behavior: none; }
   body.typing .totop { display: none; }
+  /* ← just above the ✓ of the keyboard (a web page can't add a key to Apple's own bar): closes the keyboard, doesn't save. */
+  .kback { position: fixed; right: 14px; bottom: calc(max(var(--kb, 0px), env(safe-area-inset-bottom)) + 10px); z-index: 1; width: 44px; height: 44px; padding: 0; display: none; background: var(--panel-2); color: var(--gold); border: 1px solid var(--line-strong); font: 700 19px/1 var(--sans); border-radius: 50%; box-shadow: 0 8px 22px rgba(0,0,0,.5); cursor: pointer; }
+  @media (min-width: 600px) and (max-width: 819px) { .kback { right: calc(50vw - 266px); } } /* inside the window, which is 560 px wide there */
+  #veil.typing .kback { display: block; } /* until the window is back in place: hidden sooner, the tap would land on what is under it */
   #veil .fields { scroll-margin-top: calc(10px + env(safe-area-inset-top)); }
   @media (min-width: 600px) and (max-width: 700px) { #veil .fields { scroll-margin-top: 10px; } }
   .unsaved { margin-top: 10px; font-size: 13px; color: var(--gold-soft); }
@@ -597,6 +601,7 @@
     </div>
     <button class="btn-remove" id="eRemove">Remove item (not received / refunded)</button>
   </div>
+  <button class="kback" id="eBack" aria-label="Close the keyboard without saving">←</button>
 </div>
 
 <div class="veil" id="veil2">
@@ -619,7 +624,7 @@
 
 <script>
 (function () {
-  const BUILD = '20261225125205';
+  const BUILD = '20261225140526';
   async function check() {
     try {
       const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
@@ -2247,7 +2252,46 @@ function saveFromKeys() { FROM_KEYS = true; document.getElementById('eSave').cli
   });
 });
 document.getElementById('eCancel').onclick = () => document.getElementById('veil').classList.remove('open');
-document.getElementById('veil').onclick = (e) => { if (e.target.id === 'veil') { keepDraft(); document.getElementById('veil').classList.remove('open'); } };
+function closeEdit() { keepDraft(); document.getElementById('veil').classList.remove('open'); }
+document.getElementById('veil').onclick = (e) => { if (e.target.id === 'veil') closeEdit(); };
+document.getElementById('eBack').onclick = hideKeyboard;
+// Keyboard closed and the item at its top: pulling it down closes it, the same as a tap beside it (Roman's video, Dec 25).
+// Decided on the first move: scrolling, a sideways swipe on the photos or a long press stays what it was. The swipe that
+// closes the keyboard (TOUCH.hold) never closes the item too.
+(function () {
+  const v = document.getElementById('veil'), sh = v.querySelector('.sheet');
+  let p = null, busy = false; // p: { x, y, t, on, d, v: speed in px per ms, at }
+  const move = (px, ms) => { sh.style.transition = ms ? `transform ${ms}ms ease-out` : 'none'; sh.style.transform = px ? `translateY(${px}px)` : ''; };
+  const dim = (off, ms) => { v.style.transition = ms ? `background-color ${ms}ms` : ''; v.style.backgroundColor = off ? 'transparent' : ''; };
+  const back = () => { if (p && p.on) move(0, 200); p = null; };
+  sh.addEventListener('touchstart', (e) => {
+    if (e.touches.length > 1) return back();
+    const f = e.touches[0];
+    p = isTouch() && !busy && !(TOUCH && TOUCH.hold) ? { x: f.clientX, y: f.clientY, t: Date.now(), on: false, d: 0, v: 0, at: Date.now() } : null;
+  }, { passive: true });
+  sh.addEventListener('touchmove', (e) => {
+    if (!p) return;
+    const f = e.touches[0], dx = Math.abs(f.clientX - p.x), dy = f.clientY - p.y, now = Date.now();
+    if (!p.on) {
+      if (!e.cancelable || TYPING || sh.scrollTop > 0 || dy <= 0 || dy <= dx || now - p.t > 450) { p = null; return; }
+      p.on = true;
+    }
+    e.preventDefault();
+    const d = Math.max(0, dy);
+    p.v = (d - p.d) / Math.max(1, now - p.at); p.d = d; p.at = now;
+    move(d);
+  }, { passive: false });
+  sh.addEventListener('touchcancel', back);
+  sh.addEventListener('touchend', () => {
+    if (!p || !p.on || !(p.d > 90 || (p.d > 30 && p.v > .3 && Date.now() - p.at < 80))) return back();
+    const row = EDIT; p = null; busy = true;
+    move(sh.offsetHeight + 40, 200); dim(true, 200);
+    setTimeout(() => {
+      if (EDIT === row) closeEdit(); // another item tapped meanwhile (side panel) stays open
+      move(0); dim(false); busy = false;
+    }, 210);
+  });
+})();
 // Wide screens show the item screen as a right-side panel (CSS); body.side makes room for it.
 new MutationObserver(() => document.body.classList.toggle('side', document.getElementById('veil').classList.contains('open')))
   .observe(document.getElementById('veil'), { attributes: true, attributeFilter: ['class'] });
