@@ -349,6 +349,40 @@
   button, .chip, .kpi, .shelf, .sec-head, .more-row, .gchip, a { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   @media (pointer: coarse) { input.search, .lvl select, .bulkf select { font-size: 16px; } }
 
+  /* v38: selling plan + room sets */
+  .go2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .go2:empty { display: none; }
+  .go2 button { min-height: 58px; padding: 9px 14px; text-align: left; background: linear-gradient(160deg, var(--panel-2), var(--panel)); border: 1px solid var(--line-strong); border-radius: 14px; color: var(--muted); font: 500 12px/1.35 var(--sans); cursor: pointer; }
+  .go2 b { display: block; font: 600 20px/1.15 var(--display); color: var(--gold-soft); }
+  .sheet.big { max-width: 1040px; container-type: inline-size; }
+  .sheet.big .meta { margin-bottom: 12px; }
+  .ptabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -22px 10px; padding: 4px 22px; } .ptabs::-webkit-scrollbar { display: none; }
+  .ptabs .chip, .pact .chip, .sact .chip { flex: none; min-height: 44px; }
+  .pact .chip.go, .sact .chip.go { font-size: 13px; padding: 7px 16px; }
+  .prow { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 4px; width: 100%; min-height: 56px; padding: 10px 0; text-align: left; background: none; border: 0; border-top: 1px solid var(--line); color: var(--text); font: 400 13.5px/1.35 var(--sans); cursor: pointer; }
+  .prow .pp { font: 600 22px/1.05 var(--display); color: var(--gold-soft); font-variant-numeric: lining-nums tabular-nums; }
+  .prow b { display: block; font-weight: 600; overflow-wrap: anywhere; } .prow small { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); } .prow small i { font-style: normal; color: var(--amber); }
+  .prow.done b { color: var(--muted); } .prow.done small { color: var(--green); }
+  .pdet { padding: 2px 0 16px; } .pdet h4 { margin: 0 0 8px; font: 600 21px/1.15 var(--display); color: var(--gold-soft); }
+  .pstep { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); } .pstep output { min-width: 66px; text-align: center; font: 600 28px/1 var(--display); color: var(--text); font-variant-numeric: lining-nums; }
+  .pstep button { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 1px solid var(--line-strong); background: none; color: var(--text); font: 500 20px/1 var(--sans); cursor: pointer; } .pstep span { margin-left: 6px; }
+  .pact, .sact { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  .pnote { margin: 6px 0; font-size: 12.5px; color: var(--muted); } .pnote.am { color: var(--amber); }
+  .pit { display: block; width: 100%; min-height: 44px; padding: 8px 0; text-align: left; background: none; border: 0; border-top: 1px solid var(--line); color: var(--text); font: 500 13px/1.35 var(--sans); cursor: pointer; overflow-wrap: anywhere; } .pit small { display: block; font-size: 12px; color: var(--muted); }
+  #planSide { display: none; }
+  @container (min-width: 640px) {
+    .pgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+    .pgrid .prow + .pdet { display: none; } #planSide { display: block; position: sticky; top: 0; border: 1px solid var(--line-strong); border-radius: 14px; padding: 14px 16px 2px; } #planSide:empty { display: none; }
+    .prow.on { background: linear-gradient(90deg, rgba(208,138,92,.12), transparent); }
+  }
+  .sgrid { display: grid; gap: 14px; } @container (min-width: 560px) { .sgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } } @container (min-width: 900px) { .sgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .rset { border: 1px solid var(--line-strong); border-radius: 16px; overflow: hidden; background: var(--ink); display: flex; flex-direction: column; } .rset.busy { opacity: .45; pointer-events: none; }
+  .mos { display: grid; grid-template-columns: 2fr 1fr; grid-auto-rows: 1fr; gap: 2px; aspect-ratio: 5 / 4; background: var(--ink); } .mos img { width: 100%; height: 100%; min-height: 0; object-fit: cover; display: block; background: #f4f2ef; }
+  .mos img:first-child { grid-row: 1 / span var(--n); }
+  .rset .in { padding: 12px 14px 4px; display: flex; flex-direction: column; flex: 1; } .rset h4 { margin: 0; font: 600 22px/1.1 var(--display); color: var(--gold-soft); } .rset .rm { font-size: 12px; color: var(--muted); }
+  .rset .rp { margin: 6px 0; font-size: 12.5px; color: var(--muted); } .rset .rp b { font: 600 24px/1 var(--display); color: var(--text); font-variant-numeric: lining-nums; margin-right: 6px; }
+  .rset .sact { margin-top: auto; padding-top: 10px; }
+
   /* All screens (Dec 15): Pro, Pro Max, iPhone Duo closed (~380 wide) and open (~890 x 626), Mac.
      Any sheet scrolls inside itself when it is taller than the screen (Duo open is short). */
   .sheet { max-height: calc(100vh - 12px - env(safe-area-inset-top)); max-height: calc(100dvh - 12px - env(safe-area-inset-top)); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
@@ -365,6 +399,7 @@
       padding: calc(18px + env(safe-area-inset-top)) 20px calc(22px + env(safe-area-inset-bottom)); box-shadow: -14px 0 34px rgba(0,0,0,.45); }
     body.side { max-width: none; margin: 0; padding-right: 456px; } /* the panel itself is under the clock: no extra room (Roman's screenshot, Dec 25) */
     body.side .totop { right: 456px; }
+    body.side #veil6, body.side #veil7 { padding-right: 440px; } /* the item panel sits beside the plan */
     /* The space left of the panel is phone-sized: use the phone layout there (same as max-width 640). */
     body.side { padding-left: 12px; }
     body.side .kpis { grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -474,6 +509,10 @@
   /* A pop-up is open: the page behind it stays still (the side panel on wide screens leaves the list usable). */
   html.lock { overflow: hidden; overscroll-behavior: none; }
   body.typing .totop { display: none; }
+  /* Behind Apple's bar with ∧ ∨ ✓: that bar stops short of the clock's side and floats over the text, and a web page can't
+     change it. This strip runs the full width behind it in the keyboard's colour, so bar and keyboard are one block. */
+  .kbar { position: fixed; left: 0; right: 0; bottom: 0; height: var(--kbar, 0px); z-index: 13; background: var(--panel); border-top: 1px solid var(--line-strong); border-radius: 18px 18px 0 0; box-shadow: 0 -10px 24px rgba(0,0,0,.4); opacity: 0; visibility: hidden; touch-action: none; transition: opacity .15s, visibility .15s; }
+  .kbar.show { opacity: 1; visibility: visible; }
   #veil .fields { scroll-margin-top: calc(10px + env(safe-area-inset-top)); }
   @media (min-width: 600px) and (max-width: 700px) { #veil .fields { scroll-margin-top: 10px; } }
   .unsaved { margin-top: 10px; font-size: 13px; color: var(--gold-soft); }
@@ -551,6 +590,7 @@
 <div id="app"><div class="loading">Loading your purchases…</div></div>
 
 <button class="totop" id="totop" aria-label="Back to top">↑</button>
+<div class="kbar" id="kbar" aria-hidden="true"></div>
 <button class="bang" id="bang" aria-label="Unresolved problems">!</button>
 <div class="veil" id="veil5">
   <div class="sheet tall" role="dialog" aria-modal="true">
@@ -560,6 +600,25 @@
     <div id="pSync"></div>
     <div id="pBody"></div>
     <div class="btns"><button class="btn" id="pClose">Done</button></div>
+  </div>
+</div>
+<div class="veil" id="veil6">
+  <div class="sheet tall big" role="dialog" aria-modal="true">
+    <h3>Selling plan<button class="info" aria-label="What is this?">i</button></h3>
+    <div class="meta" id="planMeta"></div>
+    <div class="hint desc">Five posts a day, the ones that should earn the most first. It is worked out again every time you open the app: sold and posted items leave, new ones join. <b>Price</b> = your own similar sales, the new price and the AI price together. It is an estimate. <b>Look alike</b> = joined by name only, so check the boxes first. <b>Posted</b> = you published it on Facebook: the app saves the asking price for every item in it. <b>Not now</b> hides it for 14 days. <b>Mine</b> = you keep it, it is never offered for sale.</div>
+    <div class="ptabs" id="planTabs"></div>
+    <div class="pgrid"><div><div id="planList"></div></div><div id="planSide"></div></div>
+    <div class="btns"><button class="btn" id="planClose">Done</button></div>
+  </div>
+</div>
+<div class="veil" id="veil7">
+  <div class="sheet tall big" role="dialog" aria-modal="true">
+    <h3>Room sets<button class="info" aria-label="What is this?">i</button></h3>
+    <div class="meta" id="setsMeta"></div>
+    <div class="hint desc">Different things you have at home that look good together, sold as one look for one price, about 15% less than separately. New sets are made by themselves when items are sold or arrive. <b>New look</b> puts together another set for the same room. <b>Photos</b> saves one or two photos of each item for your post. After you publish a set, tap <b>Posted</b>: the app tells you when one of its items is sold on its own. Check sizes and colours before you post.</div>
+    <div class="sgrid" id="setsBody"></div>
+    <div class="btns"><button class="btn" id="setsMore">More ideas</button><button class="btn" id="setsClose">Done</button></div>
   </div>
 </div>
 <div class="ptr" id="ptr">↓ Pull to refresh</div>
@@ -619,7 +678,7 @@
 
 <script>
 (function () {
-  const BUILD = '20261225230505';
+  const BUILD = '20261225231748';
   async function check() {
     try {
       const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
@@ -689,6 +748,12 @@
       setPieces(dk, key, n, sold) { call('POST', { k: window.__MS_KEY, action: 'pieces', key, n, sold }).then((j) => ok(j.result)).catch(fail); },
       fbMarkSold(dk, keys) { call('POST', { k: window.__MS_KEY, action: 'fbMarkSold', keys }).then((j) => ok(j.result)).catch(fail); },
       saveSame(dk, keys) { call('POST', { k: window.__MS_KEY, action: 'same', keys }).then((j) => ok(j.result)).catch(fail); },
+      getPlan(dk) { fetch(API + '?api=plan&k=' + encodeURIComponent(window.__MS_KEY)).then((r) => r.json()).then((j) => { if (!j.ok) throw new Error(j.error || 'Something went wrong'); ok(j); }).catch(fail); },
+      planMark(dk, keys, what) { call('POST', { k: window.__MS_KEY, action: 'planMark', keys, what }).then((j) => ok(j.result)).catch(fail); },
+      planPosted(dk, items) { call('POST', { k: window.__MS_KEY, action: 'planPosted', items }).then((j) => ok(j.result)).catch(fail); },
+      planUnposted(dk, items) { call('POST', { k: window.__MS_KEY, action: 'planUnposted', items }).then((j) => ok(j.result)).catch(fail); },
+      setAct(dk, op, id) { call('POST', { k: window.__MS_KEY, action: 'setAct', op, id }).then((j) => ok(j.result)).catch(fail); },
+      getSetPhotos(dk, id) { call('POST', { k: window.__MS_KEY, action: 'getSetPhotos', id }).then((j) => ok(j.result)).catch(fail); },
       listNow(dk, key) { call('POST', { k: window.__MS_KEY, action: 'listNow', key }).then((j) => ok(j.result)).catch(fail); },
     };
     return api;
@@ -1014,7 +1079,7 @@ function applyData(data, cached) {
   window.scrollTo(0, y);
   if (act) { const el = document.getElementById(act); REFOCUS = true; el.focus(); REFOCUS = false; try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) {} }
   setSub(cached ? 'refreshing…' : 'updated ' + shortWhen(data.updated), !cached);
-  if (!cached) { watchFb(); emailButton(); }
+  if (!cached) { watchFb(); emailButton(); loadPlan(); }
 }
 
 // Facebook "f": while any f is grey, quietly re-check every 20 s (up to 15 min) so it turns
@@ -1152,6 +1217,8 @@ function render() {
       </div></div>
     </section>
 
+    <div class="go2" id="go2"></div>
+
     <section ${sec('items')} card" style="margin-bottom:14px">
       <div class="sec-head"><h2>Items${INFO}</h2>${CHEV}</div>
       <div class="sec-body">
@@ -1235,6 +1302,7 @@ function render() {
     </section>`;
 
   if ($('pickLine')) $('pickLine').onclick = () => showKeys(ROWS.filter((r) => r.sold == null && whereOf(r) === 'ready').map((r) => r.key), 'To pick up');
+  drawGo();
   wireSections();
   drawChart();
   drawTable();
@@ -1358,6 +1426,7 @@ function startTyping(v) {
 }
 function endTyping() {
   const t = TYPING; if (!t) return;
+  keyStrip(0);
   TYPING = null; cancelAnimationFrame(t.anim);
   t.v.classList.remove('typing'); document.body.classList.remove('typing');
   t.sh.style.maxHeight = ''; t.v.style.removeProperty('--kb');
@@ -1365,6 +1434,7 @@ function endTyping() {
 function stopTyping() {
   const t = TYPING; if (!t || t.anim) return;
   if (t.v.id === 'veil3' && TOUCH) { t.wait = true; return; } // the list is still under the finger: when it lifts
+  keyStrip(0);
   const sh = t.sh, h0 = sh.offsetHeight, s0 = sh.scrollTop;
   t.v.classList.remove('typing');
   if (t.v.id !== 'veil3') sh.scrollTop = t.at;
@@ -1388,7 +1458,15 @@ function stopTyping() {
 function fitKeys() {
   const vv = window.visualViewport;
   if (!TYPING || TYPING.anim || !vv) return;
-  TYPING.v.style.setProperty('--kb', Math.max(0, document.documentElement.clientHeight - vv.offsetTop - vv.height) + 'px');
+  const h = Math.max(0, document.documentElement.clientHeight - vv.offsetTop - vv.height);
+  TYPING.v.style.setProperty('--kb', h + 'px');
+  keyStrip(h);
+}
+// The strip behind Apple's keyboard bar (.kbar). Under 120 px it isn't the keyboard (for example a keyboard connected by Bluetooth).
+function keyStrip(h) {
+  const k = document.getElementById('kbar');
+  if (h > 120) k.style.setProperty('--kbar', h + 'px');
+  k.classList.toggle('show', h > 120);
 }
 if (window.visualViewport) ['resize', 'scroll'].forEach((n) => window.visualViewport.addEventListener(n, () => {
   fitKeys();
@@ -1960,9 +2038,10 @@ function openEdit(key, fbOpen) {
     GROUPS.map((g) => `<option value="${esc(g)}" ${pg.group === g ? 'selected' : ''}>${esc(g)}</option>`).join('');
   fillSpots(pg.spot || '');
   updatePreview();
-  const d = dropFor(r);
-  $('eDrop').innerHTML = d ? `<div class="dropline"><span>Price drop: <b>${money0(d.price)}</b> · −${d.pct}%, ${d.known ? 'listed' : 'bought'} ${d.days} days ago${d.below ? ' · <span class="neg">below cost</span>' : ''}</span><button class="chip" id="eDropUse">Use</button></div>` : '';
-  if (d) $('eDropUse').onclick = () => { $('eAsked').value = d.price; showUnsaved(); };
+  const d = dropFor(r), pl = r.sold == null && r.asked == null && PLAN && PLAN.items[r.key];
+  $('eDrop').innerHTML = pl && pl.p ? `<div class="dropline"><button class="chip" id="ePlanUse" style="margin:0">Use ${money0(pl.p)}</button><span>Plan price${pl.n >= 2 ? `, like ${pl.n} you sold` : ''}</span></div>` : d ? `<div class="dropline"><span>Price drop: <b>${money0(d.price)}</b> · −${d.pct}%, ${d.known ? 'listed' : 'bought'} ${d.days} days ago${d.below ? ' · <span class="neg">below cost</span>' : ''}</span><button class="chip" id="eDropUse">Use</button></div>` : '';
+  if ($('ePlanUse')) $('ePlanUse').onclick = () => { $('eAsked').value = pl.p; showUnsaved(); };
+  if ($('eDropUse')) $('eDropUse').onclick = () => { $('eAsked').value = d.price; showUnsaved(); };
   howMany(); showUnsaved();
   drawPieces(r);
   drawSame(r);
@@ -2132,7 +2211,7 @@ function showListing(r) {
       }).withFailureHandler((e) => { pubB.disabled = false; pubB.textContent = 'Published'; alert('Not saved: ' + e.message); }).fbPublished(KEY, r.key, asked == null ? '' : asked, undo, baseOf(r));
       pubB.disabled = true; pubB.textContent = 'Saving…';
       send(price, '', () => {
-        FB[r.key] = 'l'; $('veil').classList.remove('open'); rerender();
+        FB[r.key] = 'l'; $('veil').classList.remove('open'); rerender(); if ($('veil6').classList.contains('open')) drawPlan();
         toast('Published for ' + money0(price), () => send(was.asked, was.fb || 'none', () => { if (was.fb) FB[r.key] = was.fb; else delete FB[r.key]; rerender(); toast('Undone'); }));
       });
     };
@@ -2675,6 +2754,7 @@ function dataProblems() {
   });
   const nodate = ROWS.filter((r) => r.sold != null && !r.dateSold && !r.badSold);
   if (nodate.length) out.push({ id: 'nodate', title: `${nodate.length} sold item${nodate.length === 1 ? ' has' : 's have'} no date sold`, detail: 'Needed for weekly earnings and the break-even date.', fix: 'list', keys: nodate.map((r) => r.key), label: 'No date sold', test: (r) => r.sold != null && !r.dateSold });
+  liveSets().filter((s) => s.state === 'posted' && s.gone.length).forEach((s) => out.push({ id: 'set:' + s.id, title: 'Take a room set off Facebook', detail: `"${s.name}": one of its items is sold.`, fix: 'sets' }));
   return out;
 }
 const allProblems = () => SRV_PROBLEMS.concat(dataProblems());
@@ -2800,6 +2880,7 @@ function fixIt(p, btn) {
     el.scrollIntoView({ block: 'center' });
     return;
   }
+  if (p.fix === 'sets') { closeProblems(); openBig('veil7', drawSets); return; }
   if (p.fix === 'list') { closeProblems(); showKeys(p.keys, p.label, p.test); return; }
   if (p.fix === 'claude') {
     const msg = `MegaSaver problem (from the dashboard, ${new Date().toLocaleString('en-CA', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}):\n` +
@@ -2823,6 +2904,195 @@ function fixIt(p, btn) {
     .withFailureHandler((e) => { btn.disabled = false; btn.textContent = 'Fix'; alert('Not fixed: ' + e.message); })
     .fixProblem(KEY, p.id);
 }
+
+// ---- Selling plan + room sets (v38). The server prices everything (api=plan); what is left to do is worked out here from the
+// live list, so a sold or posted item leaves the plan at once. An older server has no plan: then the two buttons don't show.
+let PLAN = null, PTAB = 'today', POPEN = '', PMORE = 0, PSHOW = 20, SET_BUSY = '';
+const PPRICE = {}; // prices changed with − / + (until posted)
+const DAY_POSTS = 5, STEPS = [3, 5, 8, 10, 12, 15, 18, 20, 22, 25, 28, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200, 220, 250, 280, 300, 350, 400, 450, 500];
+const todayIso = () => new Date().toLocaleDateString('en-CA');
+const shortDay = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+try { PLAN = JSON.parse(localStorage.getItem('ms-plan') || 'null'); } catch (e) {}
+function gotPlan(p) {
+  if (!p || !p.items) return;
+  PLAN = p;
+  try { localStorage.setItem('ms-plan', JSON.stringify(p)); } catch (e) {}
+  drawGo(); updBang();
+  if ($('veil6').classList.contains('open')) drawPlan();
+  if ($('veil7').classList.contains('open')) drawSets();
+}
+function loadPlan() { google.script.run.withSuccessHandler(gotPlan).withFailureHandler(() => {}).getPlan(KEY); }
+
+/** Everything unsold, as posts: { id, rows, o, p price, s score, st: today's work 'now' | 'later' | 'look' | 'mine' | 'done' } */
+function planLines() {
+  const today = todayIso(), groups = {}, out = [];
+  ROWS.forEach((r) => {
+    const o = PLAN && PLAN.items[r.key];
+    if (r.sold != null || !o) return;
+    const up = FB[r.key] === 'l' || r.asked != null, mine = !!o.k;
+    const st = mine ? 'mine' : up ? (r.askedSince === today ? 'done' : '') : whereOf(r) !== 'home' ? '' : o.c ? 'look' : (o.w && o.w > today) || (o.z && o.z > today) ? 'later' : 'now';
+    if (!st) return;
+    const id = st + (o.f ? 'f' + o.f : r.key);
+    (groups[id] = groups[id] || { id, st, o, rows: [] }).rows.push(r);
+  });
+  Object.keys(groups).forEach((id) => {
+    const g = groups[id], os = g.rows.map((r) => PLAN.items[r.key]), n = g.rows.length;
+    const prices = (g.st === 'done' ? g.rows.map((r) => r.asked) : os.map((o) => o.p)).filter((x) => x != null).sort((a, b) => a - b);
+    g.p = PPRICE[id] || prices[prices.length >> 1] || null;
+    g.s = (median(os.map((o) => o.s)) || 0) * Math.min(1.7, 1 + .12 * (n - 1));
+    g.when = os.map((o) => (o.w > today ? o.w : o.z || '')).sort()[0];
+    out.push(g);
+  });
+  return out.sort((a, b) => b.s - a.s);
+}
+/** Today's posts: 5 minus what was posted today, from different groups. */
+function todayPick(lines) {
+  const done = lines.filter((l) => l.st === 'done'), now = lines.filter((l) => l.st === 'now'), want = Math.max(0, DAY_POSTS + PMORE - done.length), pick = [], seen = {};
+  now.forEach((l) => { if (pick.length < want && !seen[l.o.g]) { seen[l.o.g] = 1; pick.push(l); } });
+  now.forEach((l) => { if (pick.length < want && !pick.includes(l)) pick.push(l); });
+  return { done, pick, next: now.filter((l) => !pick.includes(l)) };
+}
+function drawGo() {
+  const box = $('go2');
+  if (!box) return;
+  if (!PLAN) { box.innerHTML = ''; return; }
+  const t = todayPick(planLines()), sets = liveSets().filter((s) => s.state === 'new').length;
+  box.innerHTML = `<button id="goPlan"><b>Selling plan</b>${t.pick.length ? `${t.pick.length} to post today` : "Today's posts are done"}</button><button id="goSets"><b>Room sets</b>${sets ? `${sets} ready to post` : 'Sell a whole look'}</button>`;
+  $('goPlan').onclick = () => { PTAB = 'today'; POPEN = ''; PMORE = 0; PSHOW = 20; openBig('veil6', drawPlan); };
+  $('goSets').onclick = () => openBig('veil7', drawSets);
+}
+function openBig(id, draw) {
+  const sh = $(id).querySelector('.sheet');
+  sh.classList.remove('info-open'); draw();
+  $(id).classList.add('open'); sh.scrollTop = 0;
+}
+const PEMPTY = { today: "Today's posts are done. Come back tomorrow.", next: 'Nothing else to post.', later: 'Nothing is waiting.', look: 'Nothing to check.', mine: 'Nothing here. Tap "Mine" on an item you want to keep.' };
+function drawPlan() {
+  const lines = planLines(), t = todayPick(lines), of = (st) => lines.filter((l) => l.st === st), n = (l) => l.reduce((a, x) => a + x.rows.length, 0);
+  const lists = { today: t.pick.concat(t.done), next: t.next, later: of('later').sort((a, b) => a.when.localeCompare(b.when)), look: of('look'), mine: of('mine') };
+  const ago = new Date(Date.now() - 30 * 864e5).toLocaleDateString('en-CA'), bought = ROWS.filter((r) => r.date >= ago).length, sold = ROWS.filter((r) => r.sold != null && r.dateSold >= ago).length;
+  $('planMeta').innerHTML = `${n(of('now'))} items to post, in ${of('now').length} posts<br>Last 30 days: bought ${bought}, <span${bought > sold ? ' style="color:var(--amber)"' : ''}>sold ${sold}</span>`;
+  $('planTabs').innerHTML = [['today', 'Today'], ['next', 'Next'], ['later', 'Later'], ['look', 'Check first'], ['mine', 'Mine']].map(([k, l]) => `<button class="chip ${PTAB === k ? 'on' : ''}" data-tab="${k}">${l}<span class="n">${k === 'today' ? t.pick.length : lists[k].length}</span></button>`).join('');
+  const list = lists[PTAB], on = list.find((l) => l.id === POPEN);
+  $('planList').innerHTML = list.slice(0, PSHOW).map((l) => `<button class="prow ${l.st === 'done' ? 'done' : ''} ${l === on ? 'on' : ''}" data-l="${esc(l.id)}" aria-expanded="${l === on}"><span class="pp">${l.p == null ? '—' : money0(l.p)}</span><span><b>${esc(l.o.t)}</b><small>${planWhy(l)}</small></span></button>${l === on ? planDet(l) : ''}`).join('')
+    + (list.length ? '' : `<div class="empty">${PEMPTY[PTAB]}</div>`)
+    + (list.length > PSHOW ? `<div class="more-row"><button class="chip more" data-more="1">Show more (${list.length - PSHOW} left)</button></div>` : '')
+    + (PTAB === 'today' && !t.pick.length && t.next.length ? `<div class="more-row"><button class="chip more" data-five="1">5 more</button></div>` : '');
+  $('planSide').innerHTML = on ? `<h4>${esc(on.o.t)}</h4>${planDet(on)}` : '';
+}
+function planWhy(l) {
+  const o = l.o, a = [], n = l.rows.length;
+  if (l.st === 'done') return 'Posted today' + (n > 1 ? ` · ${n} items` : '');
+  if (l.st === 'later') a.push(`<i>${o.z && !(o.w > todayIso()) ? 'Hidden until' : 'Post from'} ${shortDay(l.when)}</i>`);
+  if (l.st === 'look') a.push(`<i>${esc(o.c)}</i>`);
+  if (n > 1) a.push(`${n} look alike, one post`);
+  if (o.sn && !o.w) a.push(`sells in ${esc(o.sn)} season`.replace('winter season', 'winter'));
+  if (o.n >= 2) a.push(`like ${o.n} you sold`);
+  a.push(esc(o.g));
+  return a.join(' · ');
+}
+function planDet(l) {
+  const n = l.rows.length, o = l.o, cost = l.rows.reduce((a, r) => a + r.total, 0) / n;
+  return `<div class="pdet">
+    ${l.st === 'done' ? '' : `<div class="pstep"><button data-step="-1" aria-label="Lower price">−</button><output>${l.p == null ? '—' : money0(l.p)}</output><button data-step="1" aria-label="Higher price">+</button><span>${n > 1 ? 'for one, you paid about ' : 'you paid '}${money(cost)}</span></div>`}
+    ${n > 1 && l.st !== 'done' ? '<div class="pnote">Joined by name. Check the boxes: sizes and colours can differ.</div>' : ''}
+    ${o.c ? `<div class="pnote am">${{ 'Past its date': 'Past its date: do not sell it as food or cosmetics.', 'Mystery box': 'Open it and see what is inside first.' }[o.c] || 'Facebook does not allow vitamins and medicine.'}</div>` : ''}
+    ${l.p >= 55 && l.st === 'now' ? '<div class="pnote">Expensive item: look at what others ask on Facebook first.</div>' : ''}
+    <div class="pact">${l.st === 'done' ? '' : l.st === 'mine' ? '<button class="chip go" data-mark="sell">Sell it after all</button>'
+      : `<button class="chip go" data-kit="1">Text and photos</button>${l.st === 'look' ? '' : '<button class="chip" data-posted="1">Posted</button>'}${o.z > todayIso() ? '<button class="chip" data-mark="">Show again</button>' : '<button class="chip" data-mark="skip">Not now</button>'}<button class="chip" data-mark="keep">Mine</button>`}</div>
+    ${l.rows.slice(0, 30).map((r) => `<button class="pit" data-k="${esc(r.key)}">${esc((PLAN.items[r.key] || {}).t || r.item)}<small>${r.spot ? 'Shelf ' + esc(r.spot) + ' · ' : ''}lot ${esc(r.lot)} · bought ${shortDay(r.date)}</small></button>`).join('')}</div>`;
+}
+function planPost(l, btn) {
+  if (l.p == null) return alert('Set a price first.');
+  const rows = l.rows.slice(), before = rows.map((r) => ({ key: r.key, asked: r.asked, fb: FB[r.key] || '' }));
+  btn.disabled = true; btn.textContent = 'Saving…';
+  const take = (res, fb) => rows.forEach((r) => { const v = res[r.key]; if (!v) return; if (v.conflict) return takeNew(r, v); r.asked = v.asked; r.askedSince = v.askedSince || ''; if (fb(r)) FB[r.key] = fb(r); else delete FB[r.key]; delete LISTINGS[r.key]; });
+  const show = () => { rerender(); if ($('veil6').classList.contains('open')) drawPlan(); };
+  google.script.run.withSuccessHandler((res) => {
+    take(res, () => 'l'); delete PPRICE[l.id]; POPEN = ''; show();
+    toast(`Posted for ${money0(l.p)}${rows.length > 1 ? ` · ${rows.length} items` : ''}`, () => {
+      google.script.run.withSuccessHandler((r2) => { take(r2, (r) => before.find((b) => b.key === r.key).fb); show(); toast('Undone'); }).withFailureHandler((e) => alert('Not undone: ' + e.message))
+        .planUnposted(KEY, before.map((b) => Object.assign({}, b, { base: baseOf(rowOf(b.key)) })));
+    });
+  }).withFailureHandler((e) => { drawPlan(); alert('Not saved: ' + e.message); }).planPosted(KEY, rows.map((r) => ({ key: r.key, asked: l.p, base: baseOf(r) })));
+}
+function planMarkRows(l, what) {
+  const keys = l.rows.map((r) => r.key), was = keys.map((k) => ({ k, own: PLAN.items[k].k, z: PLAN.items[k].z }));
+  const till = new Date(Date.now() + 14 * 864e5).toLocaleDateString('en-CA');
+  const put = (k, own, z) => { const o = PLAN.items[k]; if (own) o.k = 1; else delete o.k; if (z) o.z = z; else delete o.z; };
+  const show = () => { drawGo(); drawPlan(); };
+  const fail = (e) => { was.forEach((w) => put(w.k, w.own, w.z)); show(); alert('Not saved: ' + e.message); };
+  keys.forEach((k) => put(k, what === 'keep', what === 'skip' ? till : '')); POPEN = ''; show();
+  const undo = was[0].own ? 'keep' : was[0].z ? 'skip' : '';
+  google.script.run.withSuccessHandler(() => toast({ keep: 'Kept for yourself', skip: 'Hidden for 14 days' }[what] || 'Back in the plan', () => {
+    was.forEach((w) => put(w.k, w.own, w.z)); show();
+    google.script.run.withSuccessHandler(() => toast('Undone')).withFailureHandler((e) => alert('Not undone: ' + e.message)).planMark(KEY, keys, undo);
+  })).withFailureHandler(fail).planMark(KEY, keys, what);
+}
+$('veil6').onclick = (e) => {
+  if (e.target.id === 'veil6' || e.target.id === 'planClose') return $('veil6').classList.remove('open');
+  const b = e.target.closest('button'), l = planLines().find((x) => x.id === POPEN);
+  if (!b || b.classList.contains('info')) return;
+  if (b.dataset.tab) { PTAB = b.dataset.tab; POPEN = ''; PSHOW = 20; drawPlan(); }
+  else if (b.dataset.l) { POPEN = POPEN === b.dataset.l ? '' : b.dataset.l; drawPlan(); }
+  else if (b.dataset.more) { PSHOW += 20; drawPlan(); }
+  else if (b.dataset.five) { PMORE += 5; drawPlan(); }
+  else if (b.dataset.k) openEdit(b.dataset.k);
+  else if (!l) return;
+  else if (b.dataset.step) { const up = b.dataset.step > 0, p = l.p || 0; PPRICE[l.id] = up ? STEPS.find((s) => s > p) || p : STEPS.filter((s) => s < p).pop() || p; drawPlan(); }
+  else if (b.dataset.kit) openEdit(l.rows[0].key);
+  else if (b.dataset.posted) planPost(l, b);
+  else if ('mark' in b.dataset) planMarkRows(l, b.dataset.mark);
+};
+
+/** Sets whose items are all still here; a posted one stays, with the sold items named. */
+function liveSets() {
+  return ((PLAN && PLAN.sets) || []).map((s) => Object.assign({}, s, { gone: s.keys.filter((k) => { const r = rowOf(k); return !r || r.sold != null; }) }))
+    .filter((s) => s.state === 'posted' || (s.state === 'new' && !s.gone.length)).sort((a, b) => (b.state === 'posted') - (a.state === 'posted'));
+}
+const setPhoto = (u) => (u[0] === '~' ? PLAN.base + u.slice(1) : u) + '?width=640&height=640&resizeinbox=true';
+const setTitle = (k) => (PLAN.items[k] || {}).t || (rowOf(k) || {}).item || '';
+function drawSets() {
+  const sets = liveSets();
+  $('setsMeta').textContent = SET_BUSY === 'more' ? 'Looking for new ideas…' : sets.length ? `${sets.filter((s) => s.state === 'new').length} ready to post` + (sets.some((s) => s.state === 'posted') ? ` · ${sets.filter((s) => s.state === 'posted').length} on Facebook` : '') : 'No sets yet. Tap "More ideas".';
+  $('setsMore').disabled = !!SET_BUSY;
+  $('setsBody').innerHTML = sets.map((s) => {
+    const ph = s.photos.map((p) => p[0]).filter(Boolean), apart = s.keys.reduce((a, k) => a + ((PLAN.items[k] || {}).p || 0), 0);
+    return `<div class="rset ${SET_BUSY === s.id ? 'busy' : ''}" data-s="${esc(s.id)}"><div class="mos" style="--n:${Math.max(1, ph.length - 1)}">${ph.map((u) => `<img loading="lazy" alt="" src="${esc(setPhoto(u))}">`).join('')}</div><div class="in">
+      <h4>${esc(s.name)}</h4><div class="rm">${esc(s.room)}${s.state === 'posted' ? ' · <span class="pos">on Facebook</span>' : ''}</div>
+      <div class="rp"><b>${money0(s.price)}</b>${apart > s.price ? `${money0(apart)} separately` : ''}</div>
+      ${s.gone.length ? `<div class="pnote am">Sold on its own: ${s.gone.map((k) => esc(setTitle(k) || 'an item')).join(', ')}. Take this set off Facebook.</div>` : s.why ? `<div class="pnote">${esc(s.why)}</div>` : ''}
+      ${s.keys.map((k) => { const r = rowOf(k); return `<button class="pit" data-k="${esc(k)}">${esc(setTitle(k))}<small>${r && r.spot ? 'Shelf ' + esc(r.spot) + ' · ' : ''}${money0((PLAN.items[k] || {}).p || 0)} alone</small></button>`; }).join('')}
+      <div class="sact">${s.state === 'posted' ? '<button class="chip" data-op="hidden">Taken off</button>' : `<button class="chip go" data-op="redo">${SET_BUSY === s.id ? 'Thinking…' : 'New look'}</button><button class="chip" data-op="posted">Posted</button>`}<button class="chip" data-copy="1">Copy text</button><button class="chip" data-photos="1">Photos</button>${s.state === 'posted' ? '' : '<button class="chip" data-op="hidden" aria-label="Hide this set">×</button>'}</div></div></div>`;
+  }).join('');
+}
+const setText = (s) => `${s.title || s.name}\n\n${s.why ? s.why + '\n\n' : ''}In this set:\n${s.keys.map((k) => '- ' + setTitle(k)).join('\n')}\n\nPrice for the whole set: ${money0(s.price)}${PLAN.pickup ? '\n\n' + PLAN.pickup : ''}`;
+function setDo(op, id, said, was) {
+  if (SET_BUSY) return;
+  SET_BUSY = op === 'more' ? 'more' : id; drawSets();
+  google.script.run.withSuccessHandler((p) => { SET_BUSY = ''; gotPlan(p); if (said) toast(said, op === 'hidden' || op === 'posted' ? () => setDo(was || 'new', id, 'Undone') : null); })
+    .withFailureHandler((e) => { SET_BUSY = ''; drawSets(); alert(e.message); }).setAct(KEY, op, id);
+}
+$('veil7').onclick = (e) => {
+  if (e.target.id === 'veil7' || e.target.id === 'setsClose') return $('veil7').classList.remove('open');
+  if (e.target.id === 'setsMore') return setDo('more', '');
+  const b = e.target.closest('button'), box = e.target.closest('[data-s]'), s = box && liveSets().find((x) => x.id === box.dataset.s);
+  if (!b || !s) return;
+  if (b.dataset.k) { if (rowOf(b.dataset.k)) openEdit(b.dataset.k); }
+  else if (b.dataset.op) setDo(b.dataset.op, s.id, { posted: 'Marked as posted', hidden: 'Set hidden' }[b.dataset.op], s.state);
+  else if (b.dataset.copy) navigator.clipboard.writeText(setText(s)).then(() => { b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy text'; }, 1200); }, () => alert('Could not copy'));
+  else if (b.dataset.photos) {
+    if (b.files) { // second tap: the share sheet must open straight from a tap
+      if (navigator.canShare && navigator.canShare({ files: b.files })) navigator.share({ files: b.files }).catch(() => {}); else alert('This phone can\'t save them from here. Press and hold a photo → Save to Photos.');
+      return;
+    }
+    b.disabled = true; b.textContent = 'Loading…';
+    google.script.run.withSuccessHandler((list) => {
+      b.files = list.map((f) => new File([Uint8Array.from(atob(f.data), (c) => c.charCodeAt(0))], f.name, { type: f.type }));
+      b.disabled = false; b.textContent = `Save ${b.files.length} photos`;
+    }).withFailureHandler((e2) => { b.disabled = false; b.textContent = 'Photos'; alert(e2.message); }).getSetPhotos(KEY, s.id);
+  }
+};
 
 // ---- Back to top: inside an open sheet scrolls the sheet; deep in the Items list goes back
 // to its search bar first (tap again for the very top).
