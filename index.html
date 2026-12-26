@@ -678,7 +678,7 @@
 
 <script>
 (function () {
-  const BUILD = '20261225231748';
+  const BUILD = '20261225235758';
   async function check() {
     try {
       const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
@@ -1045,7 +1045,7 @@ function whereOf(r) {
 }
 const pickLeft = (r) => 14 - Math.round((new Date(new Date().toLocaleDateString('en-CA') + 'T12:00:00') - new Date(r.ready + 'T12:00:00')) / 864e5); // days until the store gives the package up
 const leftText = (n) => n < 0 ? 'deadline passed' : n === 0 ? 'last day today' : `${n} day${n === 1 ? '' : 's'} left`;
-const toPost = (r) => r.sold == null && r.asked == null && FB[r.key] !== 'l' && whereOf(r) === 'home';
+const toPost = (r) => r.sold == null && r.asked == null && FB[r.key] !== 'l' && whereOf(r) === 'home' && !(PLAN && (PLAN.items[r.key] || {}).k); // not what he keeps for himself
 function pickLine() {
   const w = ROWS.filter((r) => r.sold == null && whereOf(r) === 'ready').sort((a, b) => a.ready.localeCompare(b.ready));
   if (!w.length) return '';
