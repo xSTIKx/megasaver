@@ -678,7 +678,7 @@
 
 <script>
 (function () {
-  const BUILD = '20261225235758';
+  const BUILD = '20261226234423';
   async function check() {
     try {
       const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
@@ -747,7 +747,7 @@
       undoPiece(dk, key, had) { call('POST', { k: window.__MS_KEY, action: 'undoPiece', key, had }).then((j) => ok(j.result)).catch(fail); },
       setPieces(dk, key, n, sold) { call('POST', { k: window.__MS_KEY, action: 'pieces', key, n, sold }).then((j) => ok(j.result)).catch(fail); },
       fbMarkSold(dk, keys) { call('POST', { k: window.__MS_KEY, action: 'fbMarkSold', keys }).then((j) => ok(j.result)).catch(fail); },
-      saveSame(dk, keys) { call('POST', { k: window.__MS_KEY, action: 'same', keys }).then((j) => ok(j.result)).catch(fail); },
+      saveSame(dk, keys, more) { call('POST', { k: window.__MS_KEY, action: 'same', keys, more }).then((j) => ok(j.result)).catch(fail); },
       getPlan(dk) { fetch(API + '?api=plan&k=' + encodeURIComponent(window.__MS_KEY)).then((r) => r.json()).then((j) => { if (!j.ok) throw new Error(j.error || 'Something went wrong'); ok(j); }).catch(fail); },
       planMark(dk, keys, what) { call('POST', { k: window.__MS_KEY, action: 'planMark', keys, what }).then((j) => ok(j.result)).catch(fail); },
       planPosted(dk, items) { call('POST', { k: window.__MS_KEY, action: 'planPosted', items }).then((j) => ok(j.result)).catch(fail); },
@@ -1058,6 +1058,13 @@ const partSold = (r) => (r.part || []).reduce((a, x) => a + (Number(x[2]) || 1),
 const partMoney = (r) => (r.part || []).reduce((a, x) => a + Number(x[0]), 0);
 const unitsLeft = (r) => (r.sold != null ? 0 : Math.max(1, (r.pcs || 1) - partSold(r)));
 const unitsOf = (r) => (r.same ? sameLeft(r) : [r]).reduce((a, x) => a + unitsLeft(x), 0);
+// The small label: "1 of 10" = this lot has 1 of the 10 you have (linked lots); "2 here, 10 total" = a lot with 2 packages (Roman: "2 of 10" is not clear); "×2" = 2 packages in one lot that isn't linked.
+const countTag = (r) => { const all = r.sold == null ? unitsOf(r) : 0, here = unitsLeft(r); return all < 2 ? '' : here === all ? `×${all}` : here === 1 ? `1 of ${all}` : `${here} here, ${all} total`; };
+// Linked lots share one asking price: the server sends back the other lots that got the new one. Returns how many.
+function takeLinked(l) { let n = 0; ROWS.forEach((x) => { const v = l && l[x.key]; if (!v) return; x.asked = v.asked; if ('askedSince' in v) x.askedSince = v.askedSince; delete LISTINGS[x.key]; n++; }); return n; }
+// Answer of saveMany: the lots that were not in the list but got the new price too are marked linked.
+const takeLinkedMany = (res) => takeLinked(Object.fromEntries(Object.entries(res || {}).filter((e) => e[1].linked)));
+const priceText = (v) => (v == null ? 'no price' : v % 1 ? money(v) : money0(v));
 const sameLeft = (r) => r.same ? ROWS.filter((x) => x.same === r.same && x.sold == null) : [];
 
 function statusOf(r) {
@@ -1222,7 +1229,7 @@ function render() {
     <section ${sec('items')} card" style="margin-bottom:14px">
       <div class="sec-head"><h2>Items${INFO}</h2>${CHEV}</div>
       <div class="sec-body">
-      <div class="h2sub desc">Tap an item to enter what you asked or sold it for. <b>Select</b> lets you tick several items and mark them sold together (one total price, split between them) or move them to another group or shelf. After any save, <b>Undo</b> shows for a few seconds. <b>Ready to post</b> = picked up and not listed yet. <b>Not here yet</b> = on the way or waiting at the store (from the store's emails). <b>×3</b> = three left (the same items you ticked, or several packages in one lot). Outlined <b>f</b> = published on Facebook. <b>Check new prices</b> asks the Mac to look up real prices on the Mega Savers site now (it also runs every day at about 5 PM). The Mac must be on; you get the "New items" email when it's done.</div>
+      <div class="h2sub desc">Tap an item to enter what you asked or sold it for. <b>Select</b> lets you tick several items and mark them sold together (one total price, split between them) or move them to another group or shelf. After any save, <b>Undo</b> shows for a few seconds. <b>Ready to post</b> = picked up and not listed yet. <b>Not here yet</b> = on the way or waiting at the store (from the store's emails). <b>1 of 3</b> = you have 3 of this item, 1 of them in this lot; they share one asking price. <b>2 here, 5 total</b> = this lot has 2 packages of the 5. <b>×2</b> = 2 packages in one lot. Outlined <b>f</b> = published on Facebook. <b>Check new prices</b> asks the Mac to look up real prices on the Mega Savers site now (it also runs every day at about 5 PM). The Mac must be on; you get the "New items" email when it's done.</div>
       <div class="pcheck"><span id="pcStatus">${priceCheckText()}</span><button class="chip" id="pcBtn" ${PRICE_CHECK.requested ? 'disabled' : ''}>${PRICE_CHECK.requested ? 'Requested' : 'Check new prices'}</button></div>
       ${pickLine()}
       <div class="toolbar">
@@ -1577,7 +1584,7 @@ function drawTable() {
     const p = r.sold != null ? r.sold - r.total : null;
     return `<tr data-k="${esc(r.key)}" class="${SELECT && SEL.has(r.key) ? 'sel' : ''}">
       <td class="muted hide-sm" style="white-space:nowrap">${fmtDate(r.date)}</td>
-      <td class="item"><div class="iname">${SELECT ? '<span class="ck"></span>' : ''}${r.sold == null ? fbBadge(r.key) : ''}${r.sold == null && unitsOf(r) > 1 ? `<span class="samen">×${unitsOf(r)}</span>` : ''}${esc(r.item)}</div><div class="imeta">${r.sold == null && whereOf(r) !== 'home' ? (r.ready ? `<span style="color:var(--amber)">At the store, ${leftText(pickLeft(r))}</span> · ` : 'On the way · ') : ''}${r.sold == null && partSold(r) ? `<span class="pos">${partSold(r)} of ${r.pcs} sold, ${money(partMoney(r))}</span> · ` : ''}<span class="date-sm">${fmtDate(r.date)} · </span>${r.sold == null && r.age >= 30 ? `<span style="color:var(--amber)">${r.age} days</span> · ` : ''}Lot ${esc(r.lot)} · ${esc(r.group)}${r.spot && r.sold == null ? `<span class="spot">${esc(r.spot)}</span>` : ''}<span class="hide-sm"> · <span class="nw">${esc(r.invoice)}</span></span></div></td>
+      <td class="item"><div class="iname">${SELECT ? '<span class="ck"></span>' : ''}${r.sold == null ? fbBadge(r.key) : ''}${countTag(r) ? `<span class="samen">${countTag(r)}</span>` : ''}${esc(r.item)}</div><div class="imeta">${r.sold == null && whereOf(r) !== 'home' ? (r.ready ? `<span style="color:var(--amber)">At the store, ${leftText(pickLeft(r))}</span> · ` : 'On the way · ') : ''}${r.sold == null && partSold(r) ? `<span class="pos">${partSold(r)} of ${r.pcs} sold, ${money(partMoney(r))}</span> · ` : ''}<span class="date-sm">${fmtDate(r.date)} · </span>${r.sold == null && r.age >= 30 ? `<span style="color:var(--amber)">${r.age} days</span> · ` : ''}Lot ${esc(r.lot)} · ${esc(r.group)}${r.spot && r.sold == null ? `<span class="spot">${esc(r.spot)}</span>` : ''}<span class="hide-sm"> · <span class="nw">${esc(r.invoice)}</span></span></div></td>
       <td class="num" data-l="Cost">${money(r.total)}<div class="imeta">bid ${money(r.paid)}</div></td>
       <td class="num hide-sm">${r.asked != null ? money(r.asked) : '<span class="muted">—</span>'}</td>
       <td class="num"${r.sold != null ? ' data-l="Sold"' : ''}>${r.sold != null ? money(r.sold) + `<div class="imeta profit-sm"><span class="${p >= 0 ? 'pos' : 'neg'}">${p >= 0 ? '+' : ''}${money(p)}</span></div>` : `<span class="status ${st}">${st === 'listed' ? 'Listed' : 'In stock'}</span>`}</td>
@@ -1700,7 +1707,8 @@ function dropFor(r) {
   return { price, days, known, pct: Math.round((1 - price / r.asked) * 100), below };
 }
 function drops() {
-  return ROWS.map((r) => ({ r, d: dropFor(r) })).filter((x) => x.d).sort((a, b) => b.d.days - a.d.days);
+  const seen = new Set(); // linked lots share one price: one suggestion for all of them
+  return ROWS.map((r) => ({ r, d: dropFor(r) })).filter((x) => x.d).sort((a, b) => b.d.days - a.d.days).filter(({ r }) => !r.same || (!seen.has(r.same) && seen.add(r.same)));
 }
 let DROPS_SHOWN = 10;
 function drawDrops(el, tabs) {
@@ -2079,7 +2087,7 @@ function drawPieces(r, open) {
 function takePieces(r, v) { takeNew(r, v); r.pcs = v.pcs > 1 ? v.pcs : 0; r.part = v.part && v.part.length ? v.part : null; }
 
 // "Same items": the app finds items with the same name, you tick the ones that are exactly the same (size, colour).
-// From then on it counts them: ×3 in the list, one less with every sale.
+// From then on it counts them (1 of 3 in the list, one less with every sale) and they share one asking price.
 const nameKey = (r) => String(r.item).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 60);
 function drawSame(r, open) {
   const box = $('eSame'), nk = nameKey(r);
@@ -2087,23 +2095,25 @@ function drawSame(r, open) {
   if (!like.length) { box.innerHTML = ''; return; }
   const mine = sameLeft(r), home = mine.filter((x) => whereOf(x) === 'home').length;
   if (!open) {
-    box.innerHTML = `<div class="top">${mine.length > 1 ? `<span>Same item: <b>${unitsOf(r)} in stock</b>${unitsOf(r) > mine.length ? ` in ${mine.length} lots` : ''}${home < mine.length ? ` (${home} at home)` : ''}</span>` : `<span>${like.length} more with the same name</span>`}<button class="chip" id="smOpen">${mine.length > 1 ? 'Change' : 'Count them'}</button></div>`;
+    box.innerHTML = `<div class="top">${mine.length > 1 ? `<span>Same item: <b>${countTag(r)}</b> in stock${unitsOf(r) > mine.length ? `, ${mine.length} lots` : ''}${home < mine.length ? ` (${home} at home)` : ''}. One price for all.</span>` : `<span>${like.length} more with the same name</span>`}<button class="chip" id="smOpen">${mine.length > 1 ? 'Change' : 'Count them'}</button></div>`;
     $('smOpen').onclick = () => drawSame(r, true);
     return;
   }
   const line = (x) => `Lot ${esc(x.lot)} · ${fmtDate(x.date).replace(/, \d{4}$/, '')}${x.retail ? ' · retail ' + money(x.retail) : ''}${x.spot ? ' · ' + esc(x.spot) : ''}${whereOf(x) === 'home' ? '' : ' · not here yet'}`;
-  box.innerHTML = `<div class="top">Tick only the ones that are exactly the same (size and colour) as lot ${esc(r.lot)}${r.retail ? ', retail ' + money(r.retail) : ''}:</div>` +
+  box.innerHTML = `<div class="top">Tick only the ones that are exactly the same (size and colour) as lot ${esc(r.lot)}${r.retail ? ', retail ' + money(r.retail) : ''}. They will all get one asking price${r.asked != null ? ', ' + priceText(r.asked) : ''}:</div>` +
     like.map((x) => `<label><input type="checkbox" value="${esc(x.key)}" ${r.same && x.same === r.same ? 'checked' : ''}><span>${line(x)}</span></label>`).join('') +
     `<div class="btnrow"><button class="chip" id="smSave">Save</button><button class="chip" id="smX">Cancel</button></div>`;
   $('smX').onclick = () => drawSame(r);
   $('smSave').onclick = () => {
     const b = $('smSave'), keys = [r.key].concat([...box.querySelectorAll('input[value]:checked')].map((i) => i.value));
     b.disabled = true; b.textContent = 'Saving…';
-    google.script.run.withSuccessHandler((map) => {
-      ROWS.forEach((x) => { x.same = (map || {})[x.key] || ''; });
-      if (EDIT === r) drawSame(r);
-      drawTable(); toast('Saved');
-    }).withFailureHandler((e) => { b.disabled = false; b.textContent = 'Save'; alert('Not saved: ' + e.message); }).saveSame(KEY, keys);
+    google.script.run.withSuccessHandler((res) => {
+      const map = (res && res.map) || res || {}, was = r.asked;
+      ROWS.forEach((x) => { x.same = map[x.key] || ''; });
+      const n = res && res.map ? takeLinked(res.linked) : 0;
+      if (EDIT === r) { drawSame(r); if (r.asked !== was && num($('eAsked').value.trim()) === was) { $('eAsked').value = r.asked != null ? r.asked : ''; EDIT_BASE = JSON.stringify(baseOf(r)); } showUnsaved(); }
+      rerender(); toast(n ? `Saved · all ${sameLeft(r).length} lots now ask ${priceText(res.price)}` : 'Saved');
+    }).withFailureHandler((e) => { b.disabled = false; b.textContent = 'Save'; alert('Not saved: ' + e.message); }).saveSame(KEY, keys, 1);
   };
 }
 
@@ -2207,6 +2217,7 @@ function showListing(r) {
       const was = { asked: r.asked, fb: FB[r.key] || '', since: r.askedSince || '' };
       const send = (asked, undo, ok) => google.script.run.withSuccessHandler((res) => {
         if (res.conflict) { pubB.disabled = false; pubB.textContent = 'Published'; return tookOver(r, res); }
+        takeLinked(res.linked); delete res.linked;
         Object.assign(r, res); delete LISTINGS[r.key]; ok();
       }).withFailureHandler((e) => { pubB.disabled = false; pubB.textContent = 'Published'; alert('Not saved: ' + e.message); }).fbPublished(KEY, r.key, asked == null ? '' : asked, undo, baseOf(r));
       pubB.disabled = true; pubB.textContent = 'Saving…';
@@ -2407,6 +2418,7 @@ document.getElementById('eSave').onclick = () => {
   google.script.run
     .withSuccessHandler((r) => {
       if (r.conflict) { btn.disabled = false; btn.textContent = 'Save'; return tookOver(row, r); }
+      const linked = takeLinked(r.linked); delete r.linked;
       Object.assign(row, r);
       row.badSold = null;
       let placeChanged = false;
@@ -2422,7 +2434,7 @@ document.getElementById('eSave').onclick = () => {
         rerender();
         if (piece) return toast(`Sold ${piece.count}, ${unitsLeft(row)} left`, () => google.script.run.withSuccessHandler((v) => { takePieces(row, v); undoEdit(row, prev, placeChanged); })
           .withFailureHandler((e) => alert('Undo failed: ' + e.message)).undoPiece(KEY, row.key, partSold(row)));
-        toast('Saved', () => undoEdit(row, prev, placeChanged));
+        toast(linked ? `Saved · all ${sameLeft(row).length} lots now ask ${priceText(row.asked)}` : 'Saved', () => undoEdit(row, prev, placeChanged));
       };
       const g = document.getElementById('eGroup').value, sp = document.getElementById('eSpot').value;
       const old = PLACES[row.key] || {};
@@ -2444,6 +2456,7 @@ function undoEdit(row, prev, placeChanged) {
   google.script.run
     .withSuccessHandler((r) => {
       if (r.conflict) return tookOver(row, r);
+      takeLinked(r.linked); delete r.linked;
       Object.assign(row, r);
       if (!placeChanged) { rerender(); toast('Undone'); return; }
       sendPlaces([{ key: row.key, item: row.item, group: prev.place.group || '', spot: prev.place.spot || '' }], () => toast('Undone'));
@@ -2454,7 +2467,7 @@ function undoEdit(row, prev, placeChanged) {
 
 const $ = (id) => document.getElementById(id);
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
-function rerender() { const y = window.scrollY; render(); window.scrollTo(0, y); }
+function rerender() { const y = window.scrollY; render(); window.scrollTo(0, y); setsFresh(); }
 
 // ---- "Saved · Undo" note
 let toastTimer;
@@ -2481,6 +2494,7 @@ function sendRows(items, ok, fail) {
         r.asked = v.asked; r.sold = v.sold; r.dateSold = v.dateSold || null; r.badSold = null;
         if ('askedSince' in v) r.askedSince = v.askedSince;
       });
+      takeLinkedMany(res);
       rerender();
       if (lost.length < items.length && ok) ok(); else if (fail) fail();
       if (lost.length) alert(`${lost.length} not saved, just changed on another phone. Now in the Sheet:\n\n` + lost.join('\n'));
@@ -2913,9 +2927,13 @@ const DAY_POSTS = 5, STEPS = [3, 5, 8, 10, 12, 15, 18, 20, 22, 25, 28, 30, 35, 4
 const todayIso = () => new Date().toLocaleDateString('en-CA');
 const shortDay = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
 try { PLAN = JSON.parse(localStorage.getItem('ms-plan') || 'null'); } catch (e) {}
+// Set prices follow the prices of their items: a new asking price on an item in a set gets the sets again.
+let SET_ASKED = '';
+function setAsked() { return ((PLAN && PLAN.sets) || []).filter((s) => s.state === 'new').map((s) => s.keys.map((k) => { const r = rowOf(k); return r && r.sold == null && r.asked != null ? r.asked : ''; })).join(); }
+function setsFresh() { const now = setAsked(); if (SET_ASKED && now !== SET_ASKED) { SET_ASKED = now; loadPlan(); } }
 function gotPlan(p) {
   if (!p || !p.items) return;
-  PLAN = p;
+  PLAN = p; SET_ASKED = setAsked();
   try { localStorage.setItem('ms-plan', JSON.stringify(p)); } catch (e) {}
   drawGo(); updBang();
   if ($('veil6').classList.contains('open')) drawPlan();
@@ -3006,7 +3024,7 @@ function planPost(l, btn) {
   if (l.p == null) return alert('Set a price first.');
   const rows = l.rows.slice(), before = rows.map((r) => ({ key: r.key, asked: r.asked, fb: FB[r.key] || '' }));
   btn.disabled = true; btn.textContent = 'Saving…';
-  const take = (res, fb) => rows.forEach((r) => { const v = res[r.key]; if (!v) return; if (v.conflict) return takeNew(r, v); r.asked = v.asked; r.askedSince = v.askedSince || ''; if (fb(r)) FB[r.key] = fb(r); else delete FB[r.key]; delete LISTINGS[r.key]; });
+  const take = (res, fb) => { takeLinkedMany(res); rows.forEach((r) => { const v = res[r.key]; if (!v) return; if (v.conflict) return takeNew(r, v); r.asked = v.asked; r.askedSince = v.askedSince || ''; if (fb(r)) FB[r.key] = fb(r); else delete FB[r.key]; delete LISTINGS[r.key]; }); };
   const show = () => { rerender(); if ($('veil6').classList.contains('open')) drawPlan(); };
   google.script.run.withSuccessHandler((res) => {
     take(res, () => 'l'); delete PPRICE[l.id]; POPEN = ''; show();
