@@ -112,6 +112,7 @@
   .lst-none { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 13.5px; color: var(--muted); }
   .lst-none span { flex: 1; }
   .lst-none .chip { flex: none; padding: 6px 14px; white-space: nowrap; color: var(--gold-soft); border-color: var(--gold); }
+  .lst-none .chip, #lPub { min-height: 44px; }
   .lst-wait { font-size: 12.5px; color: var(--amber); margin: 8px 0 2px; }
   .btns { display: flex; gap: 10px; margin-top: 18px; }
   .btn { flex: 1; font: 700 14px var(--sans); padding: 13px; border-radius: 12px; cursor: pointer; border: 1px solid var(--line-strong); background: transparent; color: var(--text); }
@@ -294,9 +295,10 @@
   .chip.on-sel { color: var(--gold-soft); border-color: var(--gold); }
   .selbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 8; display: none; gap: 6px; align-items: center; background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: 99px; padding: 6px 6px 6px 16px; box-shadow: 0 10px 28px rgba(0,0,0,.6); font-size: 13px; color: var(--muted); white-space: nowrap; }
   body.selecting .selbar { display: flex; }
-  .selbar .chip { padding: 6px 12px; color: var(--text); }
+  .selbar .chip { padding: 6px 12px; min-height: 44px; color: var(--text); }
+  @media (max-width: 420px) { .selbar { gap: 4px; padding-left: 12px; } .selbar .chip { padding: 6px 8px; } }
   .selbar .chip:disabled { opacity: .4; }
-  .selbar .x { border: 0; font-size: 17px; padding: 4px 10px; color: var(--muted); }
+  .selbar .chip.x { border: 0; font-size: 17px; padding: 4px 10px; min-width: 44px; color: var(--muted); }
   .split { margin-top: 12px; font-size: 12.5px; color: var(--muted); }
   .split div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid rgba(208,138,92,.08); }
   .split span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -638,7 +640,7 @@
 </div>
 <div class="ptr" id="ptr">↓ Pull to refresh</div>
 <div class="toast" id="toast" role="status"><span id="toastT"></span><button id="toastU" hidden>Undo</button></div>
-<div class="selbar" id="selbar"><span id="selN">0 selected</span><button class="chip" id="selSold">Sold…</button><button class="chip" id="selMove">Move…</button><button class="chip x" id="selX" aria-label="Stop selecting">×</button></div>
+<div class="selbar" id="selbar"><span id="selN">0 selected</span><button class="chip" id="selSold">Sold…</button><button class="chip" id="selMove">Move…</button><button class="chip" id="selSame">Same item…</button><button class="chip x" id="selX" aria-label="Stop selecting">×</button></div>
 <div class="veil" id="veil4">
   <div class="sheet tall" role="dialog" aria-modal="true">
     <h3 id="bTitle"></h3>
@@ -694,7 +696,7 @@
 
 <script>
 (function () {
-  const BUILD = '20261227221021';
+  const BUILD = '20261228094551';
   async function check() {
     try {
       const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
@@ -2133,7 +2135,7 @@ function drawSame(r, open) {
     $('smOpen').onclick = () => drawSame(r, true);
     return;
   }
-  const line = (x) => `Lot ${esc(x.lot)} · ${fmtDate(x.date).replace(/, \d{4}$/, '')}${x.retail ? ' · retail ' + money(x.retail) : ''}${x.spot ? ' · ' + esc(x.spot) : ''}${whereOf(x) === 'home' ? '' : ' · not here yet'}`;
+  const line = (x) => `${nameKey(x) === nk ? '' : esc(x.item) + '<br>'}Lot ${esc(x.lot)} · ${fmtDate(x.date).replace(/, \d{4}$/, '')}${x.retail ? ' · retail ' + money(x.retail) : ''}${x.spot ? ' · ' + esc(x.spot) : ''}${whereOf(x) === 'home' ? '' : ' · not here yet'}`;
   box.innerHTML = `<div class="top">Tick only the ones that are exactly the same (size and colour) as lot ${esc(r.lot)}${r.retail ? ', retail ' + money(r.retail) : ''}. They will all get one asking price${r.asked != null ? ', ' + priceText(r.asked) : ''}:</div>` +
     like.map((x) => `<label><input type="checkbox" value="${esc(x.key)}" ${r.same && x.same === r.same ? 'checked' : ''}><span>${line(x)}</span></label>`).join('') +
     `<div class="btnrow"><button class="chip" id="smSave">Save</button><button class="chip" id="smX">Cancel</button></div>`;
@@ -2182,6 +2184,26 @@ function fbBlock(r, l) {
     ${FB_OPEN ? `<div class="lst-fbopen"><div class="lst-fb ${st === 'p' ? 'neg' : ''}">${text}</div>${st === 'q' || st === 'l' ? '' : '<button class="chip" id="lMac">Draft again</button>'}</div>` : ''}`;
 }
 
+// "Published": this lot is on Facebook now, with this asking price. Works without a description too (Dec 28, lot 1299).
+function wirePub(r, l) {
+  const pubB = $('lPub');
+  if (pubB) pubB.onclick = () => {
+    const price = num($('eAsked').value.trim()) != null ? num($('eAsked').value.trim()) : l.price != null ? Math.round(l.price) : null;
+    if (price == null || price < 0) return alert('Type the price you asked first.');
+    const was = { asked: r.asked, fb: FB[r.key] || '', since: r.askedSince || '' };
+    const send = (asked, undo, ok) => google.script.run.withSuccessHandler((res) => {
+      if (res.conflict) { pubB.disabled = false; pubB.textContent = 'Published'; return tookOver(r, res); }
+      takeLinked(res.linked); delete res.linked;
+      Object.assign(r, res); delete LISTINGS[r.key]; ok();
+    }).withFailureHandler((e) => { pubB.disabled = false; pubB.textContent = 'Published'; alert('Not saved: ' + e.message); }).fbPublished(KEY, r.key, asked == null ? '' : asked, undo, baseOf(r));
+    pubB.disabled = true; pubB.textContent = 'Saving…';
+    send(price, '', () => {
+      FB[r.key] = 'l'; $('veil').classList.remove('open'); rerender(); if ($('veil6').classList.contains('open')) drawPlan();
+      toast('Published for ' + money0(price), () => send(was.asked, was.fb || 'none', () => { if (was.fb) FB[r.key] = was.fb; else delete FB[r.key]; rerender(); toast('Undone'); }));
+    });
+  };
+}
+
 function showListing(r) {
   const box = document.getElementById('eList');
   box.closest('.sheet').classList.remove('info-open');
@@ -2191,9 +2213,12 @@ function showListing(r) {
     if (!l || !(l.title || l.site)) {
       // No listing yet (not reached by the daily check, or skipped while it had a price / was sold): offer it now.
       if (r.sold != null && !(l && l.lookingUp)) { box.innerHTML = ''; return; }
+      const st = FB[r.key], twin = sameLeft(r).find((x) => x !== r && FB[x.key] === 'l');
       box.innerHTML = `<div class="lst-h">Listing</div>` + (l && l.lookingUp
         ? `<div class="lst-wait">Writing it… the Mac is looking it up on Mega Savers (about a minute when it is on)</div>`
-        : `<div class="lst-none"><span>No description yet</span><button class="chip" id="lMake">Make it now</button></div>`);
+        : `<div class="lst-none"><span>${st === 'l' ? 'Published, no description here' : twin ? `Same item as lot ${esc(twin.lot)}, which is on Facebook` : 'No description yet'}</span><button class="chip" id="lMake">Make it now</button></div>`) +
+        (r.sold == null && st !== 'l' && st !== 'q' ? '<div class="lst-btns"><button class="chip" id="lPub">Published</button></div>' : '');
+      wirePub(r, l || {});
       const mk = document.getElementById('lMake');
       if (mk) mk.onclick = () => {
         mk.disabled = true; mk.textContent = 'Writing…';
@@ -2244,22 +2269,7 @@ function showListing(r) {
     });
     const fbf = box.querySelector('.lst-fbrow [data-fb]');
     if (fbf) fbf.onclick = () => { FB_OPEN = !FB_OPEN; draw(l); };
-    const pubB = document.getElementById('lPub');
-    if (pubB) pubB.onclick = () => {
-      const price = num($('eAsked').value.trim()) != null ? num($('eAsked').value.trim()) : l.price != null ? Math.round(l.price) : null;
-      if (price == null || price < 0) return alert('Type the price you asked first.');
-      const was = { asked: r.asked, fb: FB[r.key] || '', since: r.askedSince || '' };
-      const send = (asked, undo, ok) => google.script.run.withSuccessHandler((res) => {
-        if (res.conflict) { pubB.disabled = false; pubB.textContent = 'Published'; return tookOver(r, res); }
-        takeLinked(res.linked); delete res.linked;
-        Object.assign(r, res); delete LISTINGS[r.key]; ok();
-      }).withFailureHandler((e) => { pubB.disabled = false; pubB.textContent = 'Published'; alert('Not saved: ' + e.message); }).fbPublished(KEY, r.key, asked == null ? '' : asked, undo, baseOf(r));
-      pubB.disabled = true; pubB.textContent = 'Saving…';
-      send(price, '', () => {
-        FB[r.key] = 'l'; $('veil').classList.remove('open'); rerender(); if ($('veil6').classList.contains('open')) drawPlan();
-        toast('Published for ' + money0(price), () => send(was.asked, was.fb || 'none', () => { if (was.fb) FB[r.key] = was.fb; else delete FB[r.key]; rerender(); toast('Undone'); }));
-      });
-    };
+    wirePub(r, l);
     const mac = document.getElementById('lMac');
     if (mac) mac.onclick = () => {
       const label = mac.textContent;
@@ -2575,6 +2585,7 @@ function updSelbar() {
   $('selN').textContent = sel.length + ' selected';
   $('selSold').disabled = !sel.some((r) => r.sold == null);
   $('selMove').disabled = !sel.length;
+  $('selSame').disabled = sel.filter((r) => r.sold == null).length < 2;
 }
 $('selX').onclick = () => setSelect(false);
 
@@ -2646,6 +2657,34 @@ $('selMove').onclick = () => {
         closeBulk(); setSelect(false);
         toast(`Moved ${items.length} item${items.length === 1 ? '' : 's'}`, () => sendPlaces(before, () => toast('Undone')));
       }, () => { $('bApply').disabled = false; $('bApply').textContent = 'Save'; });
+    });
+};
+
+// "Same item": joins the ticked lots even when the store named them differently (Roman, Dec 28: hose splitters). Lots already joined with one of them come along.
+function sameFrom(keys) {
+  const picked = ROWS.filter((r) => keys.has(r.key) && r.sold == null), ids = new Set(picked.map((r) => r.same).filter(Boolean));
+  return ROWS.filter((r) => r.sold == null && (picked.includes(r) || ids.has(r.same)));
+}
+$('selSame').onclick = () => {
+  const items = sameFrom(SEL);
+  if (items.length < 2) return;
+  const skipped = ROWS.filter((r) => SEL.has(r.key) && r.sold != null).length;
+  const newest = items.filter((r) => r.asked != null).sort((a, b) => String(b.askedSince || '').localeCompare(String(a.askedSince || '')));
+  const prices = [...new Set(newest.map((r) => r.asked))];
+  openBulk(`Same item: ${items.length} lots`, 'Only for lots that are exactly the same (size and colour). The app counts them together and they share one asking price.' + (skipped ? ` ${skipped} already sold: left out.` : ''),
+    (prices.length > 1 ? `<div class="fields bulkf"><div><label for="bAsk">Asking price for all</label><select id="bAsk">${prices.map((p) => `<option value="${p}">${priceText(p)}</option>`).join('')}</select></div></div>` : '') +
+    `<div class="split">${items.map((r) => `<div><span>Lot ${esc(r.lot)} · ${esc(r.item)}</span><b>${priceText(r.asked)}</b></div>`).join('')}</div>`,
+    () => {
+      const ask = $('bAsk') ? Number($('bAsk').value) : prices[0];
+      const first = items.find((r) => r.asked === ask) || items[0]; // the server takes the price of the first one
+      $('bApply').disabled = true; $('bApply').textContent = 'Saving…';
+      google.script.run.withSuccessHandler((res) => {
+        ROWS.forEach((x) => { x.same = res.map[x.key] || ''; });
+        takeLinked(res.linked);
+        closeBulk(); setSelect(false); rerender();
+        toast(`Saved · ${unitsOf(first)} of the same item in stock`);
+      }).withFailureHandler((e) => { $('bApply').disabled = false; $('bApply').textContent = 'Save'; alert('Not saved: ' + e.message); })
+        .saveSame(KEY, [first.key].concat(items.filter((r) => r !== first).map((r) => r.key)), 1);
     });
 };
 
@@ -2971,10 +3010,15 @@ let SALEQ = [];
 const fbKnows = (k) => FB[k] === 'l' || (FB_NOW || []).some((x) => x.k.includes(k));
 const saleItem = (r) => ['fb', { key: r.key, item: r.item, lot: r.lot, sold: r.sold }];
 const fbWaits = (k) => SYNC.fb.some((x) => x.key === k && x.wait);
-function askAfterSale(keys) {
+// Joined lots ("Same item", Roman, Dec 28): more left = the listing stays, no question. The last one sold = asks about all listings of the group.
+const fbTeam = (r) => (r.same ? ROWS.filter((x) => x.same === r.same && x.sold != null && x !== r && fbKnows(x.key) && !(SYNC.log || []).some((y) => y.w === 'fb' && y.key === x.key)) : []);
+function askAfterSale(keys, byHand) {
   if (!SYNC.log) return;
-  const l = keys.map(rowOf).filter((r) => r && r.sold != null && !fbWaits(r.key)), yes = l.filter((r) => fbKnows(r.key));
-  SALEQ = FB_NOW ? l.filter((r) => !fbKnows(r.key)).map((r) => r.key) : [];
+  let l = keys.map(rowOf).filter((r) => r && r.sold != null && (byHand || !sameLeft(r).length));
+  if (!byHand) l = [...new Set(l.concat(...l.map(fbTeam)))];
+  l = l.filter((r) => !fbWaits(r.key));
+  const yes = l.filter((r) => fbKnows(r.key));
+  SALEQ = FB_NOW ? l.filter((r) => !fbKnows(r.key) && (byHand || !fbTeam(r).length)).map((r) => r.key) : [];
   if (yes.length) ask('sale', yes.map(saleItem)); else nextSale();
 }
 function nextSale() {
@@ -3013,7 +3057,7 @@ function maybeAll() {
   if (FB_MAYBE && FB_MAYBE.ix === ix && FB_MAYBE.sync === SYNC) return FB_MAYBE.list;
   const busy = new Set(SYNC.fb.concat((SYNC.skip || []).filter((x) => x.w === 'fb'), (SYNC.log || []).filter((x) => x.w === 'fb')).map((x) => x.key)), best = new Map();
   ROWS.forEach((r) => {
-    if (r.sold == null || busy.has(r.key) || ix.names.has(fbName(r)) || fbKnows(r.key)) return;
+    if (r.sold == null || sameLeft(r).length || busy.has(r.key) || ix.names.has(fbName(r)) || fbKnows(r.key)) return;
     const m = fbLike(r)[0];
     if (!m || m.s < .7) return;
     const o = best.get(m.x); // one listing, one item: the best match, then the newest sale
@@ -3048,7 +3092,7 @@ function drawPick(box) {
 // The answer to "mark on Facebook": what went wrong is said, else the next sold item or closed.
 function saleDone(r, picked, stay) { // stay: pressed in the Facebook check itself, which stays open
   const not = (r && r.not) || {}, no = Object.keys(not).filter((k) => not[k] !== 'title');
-  Object.keys(not).forEach((k) => { if (not[k] === 'title' && FB_NOW) SALEQ.push(k); });
+  Object.keys(not).forEach((k) => { if (not[k] === 'title' && FB_NOW && !fbTeam(rowOf(k)).length) SALEQ.push(k); });
   if (r.queued) watchFb();
   if (no.length) { SALEQ = []; SYNC_MSG = (r.queued ? `The Mac is marking ${r.queued} on Facebook. ` : '') + no.map((k) => `Lot ${rowOf(k).lot}: ` + (not[k] === 'lots' ? 'another lot in stock uses the same Facebook name, so please mark the right one there yourself.' : 'this listing is not in the list any more. Nothing was changed.')).join(' '); return; }
   if (r.queued) toast(r.queued > 1 ? `The Mac is marking ${r.queued} on Facebook` : 'The Mac is marking it on Facebook', picked ? () => skipNow([['fb', picked]]) : null);
@@ -3060,7 +3104,7 @@ function drawSoldFb(r) {
   if (r.sold == null || !SYNC.log || !FB_NOW) { box.innerHTML = ''; return; }
   box.innerHTML = `<div class="btnrow soldfb">${fbWaits(r.key) ? '<span>The Mac is marking it on Facebook now. This can take 10 minutes.</span>'
     : `<button class="chip" id="eFbSold">Mark as sold on Facebook</button>${did ? `<span>${did.how === 'gone' ? 'Not found for sale there' : 'Marked there'} ${wpgText(did.at)}</span>` : ''}`}</div>`;
-  if ($('eFbSold')) $('eFbSold').onclick = () => { closeEdit(); askAfterSale([r.key]); };
+  if ($('eFbSold')) $('eFbSold').onclick = () => { closeEdit(); askAfterSale([r.key], 1); };
 }
 function openFb() {
   const sh = $('veil8').querySelector('.sheet');
