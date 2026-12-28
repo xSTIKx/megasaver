@@ -694,7 +694,7 @@
 
 <script>
 (function () {
-  const BUILD = '20261227212919';
+  const BUILD = '20261227214649';
   async function check() {
     try {
       const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
@@ -2848,7 +2848,7 @@ function drawFbLine() {
   const n = syncOpen().length, p = priceAsk().length, w = syncList('fb').filter((x) => x.wait).length;
   const say = [n ? `${n} to decide` : '', p ? `${p} price${p > 1 ? 's' : ''} to check` : '', w ? `the Mac is marking ${w}` : ''].filter(Boolean).join(' · ');
   b.classList.toggle('soon', n > 0 || fbLate());
-  if (LOADING === 'wait') { b.classList.remove('soon'); b.innerHTML = '<span><b>Facebook check</b><small>Getting the newest list…</small></span>'; b.onclick = openFb; return; }
+  if (LOADING === 'wait') { b.classList.remove('soon'); b.innerHTML = '<span><b>Facebook check</b><small>Updating the app…</small></span>'; b.onclick = openFb; return; }
   b.innerHTML = `<span><b>Facebook check</b> · ${say || (SYNC.at ? 'all matches' : 'not checked yet')}<small>${fbTimes()}</small></span>`;
   b.onclick = openFb;
 }
@@ -2858,9 +2858,9 @@ function drawFb() {
   const box = $('fbBody');
   $('fbMeta').textContent = ASK || SYNC_BUSY ? '' : (LOADING === 'fail' ? 'Could not refresh, this is the list from last time. ' : '') + fbTimes();
   $('fbClose').hidden = !!ASK;
-  if (SYNC_BUSY) { box.innerHTML = '<div class="sync"><h4>Working…</h4><p>This takes a few seconds.</p></div>'; return; }
+  if (SYNC_BUSY) { box.innerHTML = '<div class="sync"><h4>Saving…</h4><p>This takes a few seconds.</p></div>'; return; }
   if (ASK) return drawAsk(box);
-  if (LOADING === 'wait') { $('fbMeta').textContent = ''; box.innerHTML = '<div class="sync"><h4>Getting the newest list…</h4><p>This takes a few seconds.</p></div>'; return; }
+  if (LOADING === 'wait') { $('fbMeta').textContent = ''; box.innerHTML = '<div class="sync"><h4>Updating the app…</h4><p>Loading your latest data. This takes a few seconds and changes nothing on Facebook.</p></div>'; return; }
   const msg = SYNC_MSG ? `<div class="syncmsg">${esc(SYNC_MSG)}</div>` : '';
   const row = (w, x) => `<div class="srow"><b>${syncName(x)}</b><div class="pd">${syncInfo(w, x)}</div>${syncNote(x) ? `<div class="note2">${esc(syncNote(x))}</div>` : x.auto ? `<div class="note2">If you do nothing, it is marked by itself on ${fmtDate(x.auto)} in the evening.</div>` : ''}
     <div class="btnrow">${x.wait ? actBtn('skip', w, x.key, 'Stop') : (x.ask ? (x.ask === 'many' ? '' : actBtn('open', w, x.key, 'Open item')) : actBtn('mark', w, x.key, w === 'app' ? `Mark as sold for ${priceText(x.price)}` : 'Mark as sold on Facebook', 1) + (w === 'app' ? actBtn('other', w, x.key, 'Other price') : '')) + actBtn('skip', w, x.key, 'Skip')}</div></div>`;
@@ -2893,9 +2893,9 @@ function fbAct(act, w, k) {
   if (act === 'priceall') return priceOk(priceAsk().map((y) => y.key));
   if (act === 'unsell') {
     const r = rowOf(k);
-    if (!confirm('It is NOT sold?\n\nThe price sold and the date are cleared, and it is in stock again. It is not marked by itself again.')) return;
+    if (!confirm('It is NOT sold?\n\nThe price sold and the date are cleared, and it is in stock again. It is not marked by itself again. Nothing changes on Facebook.')) return;
     SYNC_BUSY = true; drawFb();
-    sendRows([{ key: k, asked: r.asked, sold: '', dateSold: '', exact: true }], () => fbCall('syncSkip', [[skipId('app', k)]], () => toast('In stock again')), () => { SYNC_BUSY = false; drawFb(); });
+    sendRows([{ key: k, asked: r.asked, sold: '', dateSold: '', exact: true }], () => fbCall('syncSkip', [[skipId('app', k)]], () => { SYNC_MSG = `Lot ${r.lot} is in stock again. Nothing was changed on Facebook.`; }), () => { SYNC_BUSY = false; drawFb(); });
   }
 }
 // One server call of this window; every answer brings the fresh lists.
