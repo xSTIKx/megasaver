@@ -182,11 +182,12 @@
   .pickline.soon { border-color: var(--amber); } .pickline b { color: var(--gold-soft); }
   .samen { display: inline-block; margin-right: 6px; padding: 0 6px; border: 1px solid var(--gold); border-radius: 99px; color: var(--gold-soft); font: 700 11px/16px var(--sans); }
   .same { margin-top: 12px; font-size: 13px; color: var(--muted); } .same b { color: var(--gold-soft); }
+  .same .nearh { margin-top: 14px; } .same label b { font-weight: 500; color: var(--text); }
   .same .top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; } .same .chip { padding: 5px 12px; }
-  .same label { display: flex; align-items: center; gap: 10px; min-height: 44px; border-bottom: 1px solid var(--line); color: var(--text); }
+  .same label { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 0; border-bottom: 1px solid var(--line); color: var(--text); }
   .same input { width: 20px; height: 20px; flex: none; accent-color: var(--gold); }
   .same .btnrow input { width: 90px; height: 44px; padding: 0 12px; background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: 10px; color: var(--text); font: 500 16px var(--sans); }
-  .same .btnrow label { min-height: 0; border: 0; color: var(--muted); }
+  .same .btnrow label { min-height: 0; padding: 0; border: 0; color: var(--muted); }
   .fields [hidden] { display: none; }
   .same .btnrow .chip, .same .top .chip, .prob .chip, .sync .chip { min-height: 44px; }
   .sync { padding: 12px 0 16px; border-bottom: 1px solid var(--line-strong); font-size: 14px; line-height: 1.4; }
@@ -696,7 +697,7 @@
 
 <script>
 (function () {
-  const BUILD = '20261228094551';
+  const BUILD = '20261228095311';
   async function check() {
     try {
       const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
@@ -2125,23 +2126,59 @@ function takePieces(r, v) { takeNew(r, v); r.pcs = v.pcs > 1 ? v.pcs : 0; r.part
 // "Same items": the app finds items with the same name, you tick the ones that are exactly the same (size, colour).
 // From then on it counts them (1 of 3 in the list, one less with every sale) and they share one asking price.
 const nameKey = (r) => String(r.item).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 60);
+// Lots in stock with a similar name (Roman, Dec 28): only suggested, never joined by itself. Rare words count most. Other sizes (63 / 96 inch, 3x5 / 2x8, M / XL, 130 / 192 count, 2 / 3 pack) = not suggested.
+const LIKE_MIN = .45, LIKE_MAX = 6;
+const LIKE_SKIP = new Set('the and for with of in to an by set pack pc pcs 1pc 2pc 3pc 4pc piece pieces new size color colour inch inches cm ft'.split(' '));
+let LIKE_IDX = null;
+const likeWords = (t) => [...new Set(String(t).toLowerCase().replace(/^\s*\[\d+pc\]/, '').match(/[a-z0-9]{2,}/g) || [])].filter((w) => !LIKE_SKIP.has(w));
+function likeSizes(t) {
+  const x = String(t).toLowerCase().replace(/^\s*\[\d+pc\]/, ''), all = (re, f) => [...new Set([...x.matchAll(re)].map(f))];
+  return {
+    dim: all(/(\d+(?:\.\d+)?)\s*(?:"|''|inch(?:es)?|ft|feet|cm|w|l)?\s*x\s*(\d+(?:\.\d+)?)/g, (m) => m[1] + 'x' + m[2]),
+    inch: all(/(?<![\d\/.])(\d+(?:\.\d+)?)\s*-?\s*(?:"|inch(?:es)?\b)/g, (m) => m[1]),
+    ft: all(/(\d+(?:\.\d+)?)\s*-?\s*(?:ft|feet)\b/g, (m) => m[1]),
+    pack: all(/(\d+)\s*-?\s*(?:pack|pcs?|pieces?)\b|(?:pack|set) of (\d+)/g, (m) => m[1] || m[2]),
+    count: all(/(\d+)\s*-?\s*(?:count|ct)\b/g, (m) => m[1]),
+    wear: all(/(?<![a-z'’0-9])(xxs|xs|small|medium|large|x-large|xx-large|xl|xxl|2xl|3xl|4xl)(?![a-z0-9])/g, (m) => m[1]),
+  };
+}
+const likeOther = (a, b) => Object.keys(a).some((k) => a[k].length && b[k].length && !a[k].some((v) => b[k].includes(v)));
+function similarTo(r) {
+  if (!LIKE_IDX || LIKE_IDX.rows !== ROWS) {
+    const by = {}, n = {};
+    ROWS.forEach((x) => { const k = nameKey(x); if (!by[k]) { const w = likeWords(x.item); by[k] = { w, z: likeSizes(x.item) }; w.forEach((v) => { n[v] = (n[v] || 0) + 1; }); } });
+    const total = Object.keys(by).length, val = (w) => Math.log(1 + total / n[w]);
+    Object.values(by).forEach((x) => { x.all = x.w.reduce((t, w) => t + val(w), 0); });
+    LIKE_IDX = { rows: ROWS, by, val };
+  }
+  const nk = nameKey(r), me = LIKE_IDX.by[nk], mine = new Set(me ? me.w : []);
+  if (!me) return [];
+  return ROWS.filter((x) => x.sold == null && x !== r && nameKey(x) !== nk && !(r.same && x.same === r.same)).map((x) => {
+    const o = LIKE_IDX.by[nameKey(x)], hit = o ? o.w.filter((w) => mine.has(w)) : [];
+    return { x, s: hit.length < 3 || likeOther(me.z, o.z) ? 0 : hit.reduce((t, w) => t + LIKE_IDX.val(w), 0) / Math.min(me.all, o.all) };
+  }).filter((m) => m.s >= LIKE_MIN).sort((a, b) => b.s - a.s).slice(0, LIKE_MAX).map((m) => m.x);
+}
 function drawSame(r, open) {
   const box = $('eSame'), nk = nameKey(r);
   const like = r.sold != null ? [] : ROWS.filter((x) => x !== r && x.sold == null && (nameKey(x) === nk || (r.same && x.same === r.same)));
-  if (!like.length) { box.innerHTML = ''; return; }
+  const near = r.sold != null ? [] : similarTo(r);
+  if (!like.length && !near.length) { box.innerHTML = ''; return; }
   const mine = sameLeft(r), home = mine.filter((x) => whereOf(x) === 'home').length;
   if (!open) {
-    box.innerHTML = `<div class="top">${mine.length > 1 ? `<span>Same item: <b>${countTag(r)}</b> in stock${unitsOf(r) > mine.length ? `, ${mine.length} lots` : ''}${home < mine.length ? ` (${home} at home)` : ''}. One price for all.</span>` : `<span>${like.length} more with the same name</span>`}<button class="chip" id="smOpen">${mine.length > 1 ? 'Change' : 'Count them'}</button></div>`;
+    box.innerHTML = `<div class="top">${mine.length > 1 ? `<span>Same item: <b>${countTag(r)}</b> in stock${unitsOf(r) > mine.length ? `, ${mine.length} lots` : ''}${home < mine.length ? ` (${home} at home)` : ''}. One price for all.</span>` : `<span>${like.length ? `${like.length} more with the same name${near.length ? `, ${near.length} similar` : ''}` : `${near.length} with a similar name`}</span>`}<button class="chip" id="smOpen">${mine.length > 1 ? 'Change' : like.length ? 'Count them' : 'Compare'}</button></div>`;
     $('smOpen').onclick = () => drawSame(r, true);
     return;
   }
-  const line = (x) => `${nameKey(x) === nk ? '' : esc(x.item) + '<br>'}Lot ${esc(x.lot)} · ${fmtDate(x.date).replace(/, \d{4}$/, '')}${x.retail ? ' · retail ' + money(x.retail) : ''}${x.spot ? ' · ' + esc(x.spot) : ''}${whereOf(x) === 'home' ? '' : ' · not here yet'}`;
+  const line = (x) => `${nameKey(x) === nk ? '' : '<b>' + esc(x.item) + '</b><br>'}Lot ${esc(x.lot)} · ${fmtDate(x.date).replace(/, \d{4}$/, '')}${x.retail ? ' · retail ' + money(x.retail) : ''}${x.spot ? ' · ' + esc(x.spot) : ''}${whereOf(x) === 'home' ? '' : ' · not here yet'}${x.same && x.same !== r.same ? ` · joined with ${sameLeft(x).length - 1} more` : ''}`;
+  const tick = (x) => `<label><input type="checkbox" value="${esc(x.key)}" ${r.same && x.same === r.same ? 'checked' : ''}><span>${line(x)}</span></label>`;
   box.innerHTML = `<div class="top">Tick only the ones that are exactly the same (size and colour) as lot ${esc(r.lot)}${r.retail ? ', retail ' + money(r.retail) : ''}. They will all get one asking price${r.asked != null ? ', ' + priceText(r.asked) : ''}:</div>` +
-    like.map((x) => `<label><input type="checkbox" value="${esc(x.key)}" ${r.same && x.same === r.same ? 'checked' : ''}><span>${line(x)}</span></label>`).join('') +
+    like.map(tick).join('') + (near.length ? `<div class="top nearh">Similar name, maybe the same item. Please compare:</div>` + near.map(tick).join('') : '') +
     `<div class="btnrow"><button class="chip" id="smSave">Save</button><button class="chip" id="smX">Cancel</button></div>`;
   $('smX').onclick = () => drawSame(r);
   $('smSave').onclick = () => {
-    const b = $('smSave'), keys = [r.key].concat([...box.querySelectorAll('input[value]:checked')].map((i) => i.value));
+    const b = $('smSave'), on = [...box.querySelectorAll('input[value]:checked')].map((i) => rowOf(i.value));
+    // a ticked lot that is joined with others already brings them along
+    const keys = [...new Set([r.key].concat(...on.map((x) => [x.key].concat(x.same && x.same !== r.same ? sameLeft(x).map((y) => y.key) : []))))];
     b.disabled = true; b.textContent = 'Saving…';
     google.script.run.withSuccessHandler((res) => {
       const map = (res && res.map) || res || {}, was = r.asked;
