@@ -694,7 +694,7 @@
 
 <script>
 (function () {
-  const BUILD = '20261227214649';
+  const BUILD = '20261227221021';
   async function check() {
     try {
       const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
@@ -2817,7 +2817,7 @@ function updBang() {
 const FIX_SENT = {}; // fixes already started (button shows "Sent")
 // ---- Facebook check: sold in one place, not in the other (v46: its own place, always on the main page). Nothing changes without a question first.
 // ASK = the question on screen: { what: 'mark' | 'skip' | 'sale', list: [[w, x]] }, w = 'app' | 'fb'.
-let ASK = null, SYNC_MSG = '', SYNC_BUSY = false, FB_MORE = false;
+let ASK = null, SYNC_MSG = '', SYNC_BUSY = false, FB_MORE = false, MAYBE_MORE = false;
 const rowOf = (k) => ROWS.find((r) => r.key === k);
 const syncList = (w) => SYNC[w].filter((x) => { const r = rowOf(x.key); return r && (w === 'app' ? r.sold == null : r.sold != null); });
 const syncCan = (w) => syncList(w).filter((x) => !x.ask && !x.wait);
@@ -2830,7 +2830,7 @@ const syncNote = (x) => x.err ? 'Not done: ' + x.err : x.wait ? 'The Mac is mark
 const syncInfo = (w, x) => `Lot ${esc(x.lot)} · bought ${fmtDate(x.date)} · you paid ${money(x.cost)} · ` + (w === 'app' ? `price on Facebook ${priceText(x.price || 0)}` : `sold for ${priceText(x.sold || 0)} on ${fmtDate(x.dateSold)}`);
 const syncName = (x) => esc(x.item.length > 90 ? x.item.slice(0, 90) + '…' : x.item);
 const SYNC_T = { app: ['Sold on Facebook, but not in the app', 'You marked these as sold on Facebook. The app still counts them as in stock.'], fb: ['Sold in the app, but still for sale on Facebook', 'People can still see these on Facebook and write to you.'] };
-const skipId = (w, k) => (w === 'app' ? 'fbsold:' : 'fbactive:') + k;
+const skipId = (w, k) => (w === 'app' ? 'fbsold:' : w === 'maybe' ? 'fbmaybe:' : 'fbactive:') + k;
 
 // The Mac reads the Facebook list every evening soon after 9 PM on the wall (its code says 8, see the notes: 1 h later, Roman's decision).
 function wpg(ms) { const p = {}; new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Winnipeg', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ms)).forEach((x) => { p[x.type] = x.value; }); return { day: `${p.year}-${p.month}-${p.day}`, hour: Number(p.hour) }; }
@@ -2846,7 +2846,7 @@ function drawFbLine() {
   const b = $('fbLine');
   if (!b) return;
   const n = syncOpen().length, p = priceAsk().length, w = syncList('fb').filter((x) => x.wait).length;
-  const say = [n ? `${n} to decide` : '', p ? `${p} price${p > 1 ? 's' : ''} to check` : '', w ? `the Mac is marking ${w}` : ''].filter(Boolean).join(' · ');
+  const m = maybeFb().length, say = [n ? `${n} to decide` : '', m ? `${m} to look at` : '', p ? `${p} price${p > 1 ? 's' : ''} to check` : '', w ? `the Mac is marking ${w}` : ''].filter(Boolean).join(' · ');
   b.classList.toggle('soon', n > 0 || fbLate());
   if (LOADING === 'wait') { b.classList.remove('soon'); b.innerHTML = '<span><b>Facebook check</b><small>Updating the app…</small></span>'; b.onclick = openFb; return; }
   b.innerHTML = `<span><b>Facebook check</b> · ${say || (SYNC.at ? 'all matches' : 'not checked yet')}<small>${fbTimes()}</small></span>`;
@@ -2874,8 +2874,12 @@ function drawFb() {
   const did = (x) => x.w === 'app' ? `Marked as sold by itself, now ${priceText(rowOf(x.key).sold)}` : x.how === 'gone' ? 'Not found for sale on Facebook. It is marked already or has another name there, please look.' : 'Marked as sold on Facebook' + (x.self ? ' by itself' : '');
   const doneBox = !done.length ? '' : `<div class="sync"><h4>Done</h4>` + done.slice(0, FB_MORE ? 99 : 4).map((x) => `<div class="srow"><b>${syncName(x)}</b><div class="pd">Lot ${esc(x.lot)} · ${wpgText(x.at)}</div><div class="note2">${did(x)}</div>${x.w === 'app' ? `<div class="btnrow">${actBtn('unsell', 'app', x.key, 'Not sold')}</div>` : ''}</div>`).join('') +
     (done.length > 4 && !FB_MORE ? `<div class="btnrow"><button class="chip" data-act="more">Show all ${done.length}</button></div>` : '') + '</div>';
-  const skipBox = !skip.length ? '' : `<div class="sync"><h4>Skipped (${skip.length})</h4>` + skip.map((x) => `<div class="srow"><b>${syncName(x)}</b><div class="pd">Lot ${esc(x.lot)} · ${x.w === 'app' ? 'stays in stock in the app' : 'stays for sale on Facebook'}</div><div class="btnrow">${actBtn('unskip', x.w, x.key, 'Ask again')}</div></div>`).join('') + '</div>';
-  const left = part('app') + part('fb') + (all ? `<div class="sync"><div class="btnrow">${all}</div></div>` : ''), right = prices + doneBox + skipBox;
+  (SYNC.no || []).forEach((k) => { const r = rowOf(k); if (r && r.sold != null && maybeAll().some((m) => m.r.key === k)) skip.push({ key: k, item: r.item, lot: r.lot, w: 'maybe' }); });
+  const skipBox = !skip.length ? '' : `<div class="sync"><h4>Skipped (${skip.length})</h4>` + skip.map((x) => `<div class="srow"><b>${syncName(x)}</b><div class="pd">Lot ${esc(x.lot)} · ${x.w === 'app' ? 'stays in stock in the app' : x.w === 'maybe' ? 'not the listing shown for it' : 'stays for sale on Facebook'}</div><div class="btnrow">${actBtn('unskip', x.w, x.key, 'Ask again')}</div></div>`).join('') + '</div>';
+  const may = maybeFb(), maybe = !may.length ? '' : `<div class="sync"><h4>Sold in the app, maybe still for sale on Facebook (${may.length})</h4><p>Facebook has another name for these. Please look if it is the same item. Nothing here is marked by itself.</p>` +
+    may.slice(0, MAYBE_MORE ? 99 : 4).map(({ r, x }) => `<div class="srow"><b>${syncName(r)}</b><div class="pd">Lot ${esc(r.lot)} · sold for ${priceText(r.sold)}${r.dateSold ? ' on ' + fmtDate(r.dateSold) : ''}</div><div class="note2">On Facebook: ${esc(x.t)} · ${priceText(x.p)}</div><div class="btnrow">${actBtn('same', 'maybe', r.key, 'Same item, mark as sold', 1)}${actBtn('skip', 'maybe', r.key, 'Not the same')}</div></div>`).join('') +
+    (may.length > 4 && !MAYBE_MORE ? `<div class="btnrow"><button class="chip" data-act="maymore">Show all ${may.length}</button></div>` : '') + '</div>';
+  const left = part('app') + part('fb') + maybe + (all ? `<div class="sync"><div class="btnrow">${all}</div></div>` : ''), right = prices + doneBox + skipBox;
   box.innerHTML = msg + `<div class="${right ? 'fbgrid' : ''}"><div>${left || `<div class="sync"><h4>${SYNC.at ? 'The app and Facebook match' : 'Not compared with Facebook yet'}</h4><p>Nothing to decide.</p></div>`}</div>${right ? `<div>${right}</div>` : ''}</div>`;
   box.querySelectorAll('[data-act]').forEach((b) => b.onclick = () => fbAct(b.dataset.act, b.dataset.w, b.dataset.k));
 }
@@ -2887,6 +2891,8 @@ function fbAct(act, w, k) {
   if (act === 'skipall') return skipNow(syncOpen().map(([v, y]) => [v, y.key]));
   if (act === 'unskip') return skipNow([[w, k]], true);
   if (act === 'more') { FB_MORE = true; return drawFb(); }
+  if (act === 'maymore') { MAYBE_MORE = true; return drawFb(); }
+  if (act === 'same') { const m = maybeFb().find((y) => y.r.key === k); return m && fbCall('fbMarkSold', [[k], 1, { [k]: { t: m.x.t, p: m.x.p } }], (res) => { SALEQ = []; saleDone(res, k, 1); }); }
   if (act === 'open') { closeFb(); return openEdit(k); }
   if (act === 'other') { closeFb(); openEdit(k); $('eSold').value = ''; $('eDate').value = x.day; howMany(); updatePreview(); showUnsaved(); $('eSold').focus(); return; }
   if (act === 'priceok') return priceOk([k]);
@@ -2979,15 +2985,45 @@ function nextSale() {
 }
 // Listings on Facebook that look like this item: rare words in common count most, the same price helps. Names of other items in stock are left out.
 const fbWords = (t) => [...new Set(String(t || '').toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) || [])];
+let FB_IDX = null; // the Facebook list prepared once: words, their weight, which listings belong to items in stock
+function fbIndex() {
+  if (FB_IDX && FB_IDX.now === FB_NOW && FB_IDX.rows === ROWS && FB_IDX.edits === EDITS) return FB_IDX;
+  const now = FB_NOW || [], n = {}, open = new Set(), names = new Set();
+  ROWS.forEach((r) => { if (r.sold == null) { open.add(r.key); names.add(fbName(r)); } });
+  const list = now.map((x) => ({ x, w: fbWords(x.t), free: !x.k.some((k) => open.has(k)) }));
+  list.forEach((y) => y.w.forEach((w) => { n[w] = (n[w] || 0) + 1; }));
+  const val = (w) => Math.log(1 + now.length / n[w]);
+  list.forEach((y) => { y.all = y.w.reduce((t, w) => t + val(w), 0) || 1; });
+  return (FB_IDX = { now, rows: ROWS, edits: EDITS, list, val, names });
+}
+const fbName = (r) => r.item.toLowerCase().slice(0, 40);
 function fbLike(r) {
-  const all = FB_NOW || [], n = {}, l = LISTINGS[r.key], mine = fbWords(r.item + ' ' + ((l && l.title) || ''));
-  all.forEach((x) => fbWords(x.t).forEach((w) => { n[w] = (n[w] || 0) + 1; }));
-  const w = (x) => n[x] ? Math.log(1 + all.length / n[x]) : 0;
-  return all.filter((x) => !x.k.some((k) => { const o = rowOf(k); return o && o !== r && o.sold == null; })).map((x) => {
-    const t = fbWords(x.t), hit = t.filter((y) => mine.includes(y)).reduce((s, y) => s + w(y), 0);
-    return { x, hit, s: hit / (t.reduce((s, y) => s + w(y), 0) || 1) + (r.asked != null && x.p === r.asked ? .15 : 0) };
+  const ix = fbIndex(), l = LISTINGS[r.key], mine = new Set(fbWords(r.item + ' ' + ((l && l.title) || '')));
+  return ix.list.filter((y) => y.free || y.x.k.includes(r.key)).map((y) => {
+    const hit = y.w.reduce((t, w) => t + (mine.has(w) ? ix.val(w) : 0), 0);
+    return { x: y.x, hit, s: hit / y.all + (r.asked != null && y.x.p === r.asked ? .15 : 0) };
   }).sort((a, b) => b.s - a.s);
 }
+// Sold in the app, and a listing with another name is still for sale that looks very much like it (Roman, Dec 27: lot 1696, the pants, was
+// missing in the Facebook check). Only shown, never marked by itself. The same thing also in stock = that listing may be for the other one: not shown.
+let FB_MAYBE = null;
+function maybeAll() {
+  if (!FB_NOW || !SYNC.no) return [];
+  const ix = fbIndex();
+  if (FB_MAYBE && FB_MAYBE.ix === ix && FB_MAYBE.sync === SYNC) return FB_MAYBE.list;
+  const busy = new Set(SYNC.fb.concat((SYNC.skip || []).filter((x) => x.w === 'fb'), (SYNC.log || []).filter((x) => x.w === 'fb')).map((x) => x.key)), best = new Map();
+  ROWS.forEach((r) => {
+    if (r.sold == null || busy.has(r.key) || ix.names.has(fbName(r)) || fbKnows(r.key)) return;
+    const m = fbLike(r)[0];
+    if (!m || m.s < .7) return;
+    const o = best.get(m.x); // one listing, one item: the best match, then the newest sale
+    if (!o || m.s > o.s || (m.s === o.s && (r.dateSold || '') > (o.r.dateSold || ''))) best.set(m.x, { r, x: m.x, s: m.s });
+  });
+  const list = [...best.values()].sort((a, b) => (b.r.dateSold || '').localeCompare(a.r.dateSold || ''));
+  FB_MAYBE = { ix, sync: SYNC, list };
+  return list;
+}
+const maybeFb = () => maybeAll().filter((m) => !SYNC.no.includes(m.r.key));
 let FB_ALL = false, FB_FIND = '';
 function drawPick(box) {
   const k = ASK.list[0][1].key, r = rowOf(k), like = fbLike(r), good = like.filter((y) => y.hit > 0 && y.s >= .25).slice(0, 4), left = SALEQ.length;
@@ -3010,13 +3046,13 @@ function drawPick(box) {
   if ($('fbFind')) $('fbFind').oninput = (e) => { FB_FIND = e.target.value; $('fbRows').innerHTML = rows(); wire(); };
 }
 // The answer to "mark on Facebook": what went wrong is said, else the next sold item or closed.
-function saleDone(r, picked) {
+function saleDone(r, picked, stay) { // stay: pressed in the Facebook check itself, which stays open
   const not = (r && r.not) || {}, no = Object.keys(not).filter((k) => not[k] !== 'title');
   Object.keys(not).forEach((k) => { if (not[k] === 'title' && FB_NOW) SALEQ.push(k); });
   if (r.queued) watchFb();
   if (no.length) { SALEQ = []; SYNC_MSG = (r.queued ? `The Mac is marking ${r.queued} on Facebook. ` : '') + no.map((k) => `Lot ${rowOf(k).lot}: ` + (not[k] === 'lots' ? 'another lot in stock uses the same Facebook name, so please mark the right one there yourself.' : 'this listing is not in the list any more. Nothing was changed.')).join(' '); return; }
   if (r.queued) toast(r.queued > 1 ? `The Mac is marking ${r.queued} on Facebook` : 'The Mac is marking it on Facebook', picked ? () => skipNow([['fb', picked]]) : null);
-  nextSale();
+  if (!stay) nextSale();
 }
 // The button in the window of a sold item (Roman, Dec 27: "I don't see manual button anywhere").
 function drawSoldFb(r) {
@@ -3028,7 +3064,7 @@ function drawSoldFb(r) {
 }
 function openFb() {
   const sh = $('veil8').querySelector('.sheet');
-  if (!$('veil8').classList.contains('open')) { sh.classList.remove('info-open'); FB_MORE = false; $('veil8').classList.add('open'); }
+  if (!$('veil8').classList.contains('open')) { sh.classList.remove('info-open'); FB_MORE = false; MAYBE_MORE = false; $('veil8').classList.add('open'); }
   drawFb(); sh.scrollTop = 0;
 }
 function closeFb() { ASK = null; SALEQ = []; SYNC_MSG = ''; $('veil8').classList.remove('open'); }
