@@ -194,6 +194,11 @@
   .srow .note2 { color: var(--gold-soft); font-size: 12.5px; margin-top: 4px; }
   .srow.tick { display: flex; gap: 12px; align-items: flex-start; min-height: 44px; cursor: pointer; } .srow.tick input { width: 24px; height: 24px; flex: none; margin: 2px 0 0; accent-color: var(--gold); }
   .sync .btnrow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  #veil8 .btns { margin-bottom: 56px; } /* Done stays above the "Skipped · Undo" note */
+  #fbBody .chip { padding: 8px 12px; } #fbBody .chip.go { font-size: 13.5px; }
+  .fbline { margin-bottom: 14px; padding: 10px 14px; border-radius: 14px; background: linear-gradient(160deg, var(--panel-2), var(--panel)); } .fbline small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; }
+  .btns .btn[hidden] { display: none; }
+  @container (min-width: 560px) { .fbgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 26px; align-items: start; } .fbgrid > div { min-width: 0; } }
   .chip.go { color: var(--gold-soft); border-color: var(--gold); font-size: 14px; padding: 10px 16px; text-align: left; border-radius: 22px; }
   .syncmsg { margin: 10px 0; padding: 10px 12px; border: 1px solid var(--green); border-radius: 10px; font-size: 14px; color: var(--text); }
   .same .btnrow { display: flex; gap: 8px; margin-top: 10px; }
@@ -597,7 +602,6 @@
     <h3>Problems<button class="info" aria-label="What is this?">i</button></h3>
     <div class="meta" id="pMeta"></div>
     <div class="hint desc"><b>Fix</b> does what it can by itself: reads an email again, runs the purchase check, asks the Mac to check prices, or opens the item so you can correct it. <b>OK</b> = it is right as it is, stop showing it. When a problem needs Claude, <b>Fix</b> copies a short message: paste it into Claude Code in the MegaSaver folder. A problem disappears from this list on its own once it's solved.</div>
-    <div id="pSync"></div>
     <div id="pBody"></div>
     <div class="btns"><button class="btn" id="pClose">Done</button></div>
   </div>
@@ -619,6 +623,15 @@
     <div class="hint desc">Different things you have at home that look good together, sold as one look for one price, about 15% less than separately. New sets are made by themselves when items are sold or arrive. <b>New look</b> puts together another set for the same room. <b>Photos</b> saves one or two photos of each item for your post. After you publish a set, tap <b>Posted</b>: the app tells you when one of its items is sold on its own. Check sizes and colours before you post.</div>
     <div class="sgrid" id="setsBody"></div>
     <div class="btns"><button class="btn" id="setsMore">More ideas</button><button class="btn" id="setsClose">Done</button></div>
+  </div>
+</div>
+<div class="veil" id="veil8">
+  <div class="sheet tall big" role="dialog" aria-modal="true">
+    <h3>Facebook check<button class="info" aria-label="What is this?">i</button></h3>
+    <div class="meta" id="fbMeta"></div>
+    <div class="hint desc">Every evening after 9 PM the Mac reads your Facebook list and compares it with the app. You get an email only when something doesn't match. <b>Mark as sold</b> asks first. <b>Skip</b> = leave it as it is: it is never marked by itself and you are not asked again. If you do nothing, clear cases are marked by themselves the next evening. After a sale the app offers to mark the item on Facebook too. What the Mac has already marked on Facebook can only be put back for sale there.</div>
+    <div id="fbBody"></div>
+    <div class="btns"><button class="btn" id="fbClose">Done</button></div>
   </div>
 </div>
 <div class="ptr" id="ptr">↓ Pull to refresh</div>
@@ -678,7 +691,7 @@
 
 <script>
 (function () {
-  const BUILD = '20261226234423';
+  const BUILD = '20261227203628';
   async function check() {
     try {
       const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
@@ -746,7 +759,9 @@
       sellPiece(dk, key, count, price, date, had) { call('POST', { k: window.__MS_KEY, action: 'sellPiece', key, count, price, date, had }).then((j) => ok(j.result)).catch(fail); },
       undoPiece(dk, key, had) { call('POST', { k: window.__MS_KEY, action: 'undoPiece', key, had }).then((j) => ok(j.result)).catch(fail); },
       setPieces(dk, key, n, sold) { call('POST', { k: window.__MS_KEY, action: 'pieces', key, n, sold }).then((j) => ok(j.result)).catch(fail); },
-      fbMarkSold(dk, keys) { call('POST', { k: window.__MS_KEY, action: 'fbMarkSold', keys }).then((j) => ok(j.result)).catch(fail); },
+      syncSkip(dk, ids, undo) { call('POST', { k: window.__MS_KEY, action: 'syncSkip', ids, undo }).then((j) => ok(j.result)).catch(fail); },
+      syncPriceOk(dk, keys) { call('POST', { k: window.__MS_KEY, action: 'syncPriceOk', keys }).then((j) => ok(j.result)).catch(fail); },
+      fbMarkSold(dk, keys, direct) { call('POST', { k: window.__MS_KEY, action: 'fbMarkSold', keys, direct }).then((j) => ok(j.result)).catch(fail); },
       saveSame(dk, keys, more) { call('POST', { k: window.__MS_KEY, action: 'same', keys, more }).then((j) => ok(j.result)).catch(fail); },
       getPlan(dk) { fetch(API + '?api=plan&k=' + encodeURIComponent(window.__MS_KEY)).then((r) => r.json()).then((j) => { if (!j.ok) throw new Error(j.error || 'Something went wrong'); ok(j); }).catch(fail); },
       planMark(dk, keys, what) { call('POST', { k: window.__MS_KEY, action: 'planMark', keys, what }).then((j) => ok(j.result)).catch(fail); },
@@ -1076,7 +1091,7 @@ function statusOf(r) {
 // Opening is instant: the last data saved on the phone is shown right away, then the fresh
 // data (Google needs a few seconds) replaces it quietly.
 function applyData(data, cached) {
-  ROWS = data.rows; FB = data.fb || {}; PACKS = !!data.packs; PLACES = data.places || {}; PRICE_CHECK = data.priceCheck || {}; ASKED_SINCE = data.askedSince || {}; SRV_PROBLEMS = data.problems || []; SYNC = data.sync || { app: [], fb: [] };
+  ROWS = data.rows; FB = data.fb || {}; PACKS = !!data.packs; PLACES = data.places || {}; PRICE_CHECK = data.priceCheck || {}; ASKED_SINCE = data.askedSince || {}; SRV_PROBLEMS = data.problems || []; SYNC = Object.assign({ app: [], fb: [] }, data.sync);
   setGroups(data.groups && data.groups.length ? data.groups : DEFAULT_GROUPS); setGroupSpots(data.groupSpots);
   ROWS.forEach((r) => { if (r.dateSold && r.dateSold < '2020') { r.badSold = r.dateSold; r.dateSold = null; } r.askedSince = ASKED_SINCE[r.key] || ''; place(r); });
   const live = new Set(ROWS.map((r) => r.key)); [...SEL].forEach((k) => { if (!live.has(k)) SEL.delete(k); });
@@ -1093,7 +1108,7 @@ function applyData(data, cached) {
 // green / red by itself. Only the f's are redrawn (nothing else moves, open sheets stay open).
 let fbTimer = null, fbSince = 0;
 function watchFb() {
-  const grey = Object.keys(FB).some((k) => FB[k] === 'q');
+  const grey = Object.keys(FB).some((k) => FB[k] === 'q') || SYNC.fb.some((x) => x.wait); // a draft on its way, or the Mac is marking something as sold
   if (!grey) { fbSince = 0; return; }
   if (!fbSince) fbSince = Date.now();
   if (fbTimer || document.hidden || Date.now() - fbSince > 45 * 60000) return;
@@ -1102,6 +1117,7 @@ function watchFb() {
 function refreshFb() {
   if (!ROWS.length) return;
   google.script.run.withSuccessHandler((d) => {
+    if (d && d.sync && !SYNC_BUSY) { SYNC = Object.assign({ app: [], fb: [] }, d.sync); updBang(); if ($('veil8').classList.contains('open') && !ASK) drawFb(); }
     if (d && d.fb) {
       const before = FB;
       FB = d.fb;
@@ -1225,6 +1241,7 @@ function render() {
     </section>
 
     <div class="go2" id="go2"></div>
+    <button class="pickline fbline" id="fbLine"></button>
 
     <section ${sec('items')} card" style="margin-bottom:14px">
       <div class="sec-head"><h2>Items${INFO}</h2>${CHEV}</div>
@@ -1309,7 +1326,7 @@ function render() {
     </section>`;
 
   if ($('pickLine')) $('pickLine').onclick = () => showKeys(ROWS.filter((r) => r.sold == null && whereOf(r) === 'ready').map((r) => r.key), 'To pick up');
-  drawGo();
+  drawGo(); drawFbLine();
   wireSections();
   drawChart();
   drawTable();
@@ -2434,6 +2451,7 @@ document.getElementById('eSave').onclick = () => {
         rerender();
         if (piece) return toast(`Sold ${piece.count}, ${unitsLeft(row)} left`, () => google.script.run.withSuccessHandler((v) => { takePieces(row, v); undoEdit(row, prev, placeChanged); })
           .withFailureHandler((e) => alert('Undo failed: ' + e.message)).undoPiece(KEY, row.key, partSold(row)));
+        if (prev.sold == null && row.sold != null) askAfterSale([row.key]);
         toast(linked ? `Saved · all ${sameLeft(row).length} lots now ask ${priceText(row.asked)}` : 'Saved', () => undoEdit(row, prev, placeChanged));
       };
       const g = document.getElementById('eGroup').value, sp = document.getElementById('eSpot').value;
@@ -2580,7 +2598,7 @@ $('selSold').onclick = () => {
       const { shares } = splitTotal(total, items);
       $('bApply').disabled = true; $('bApply').textContent = 'Saving…';
       saveRows(items.map((r, i) => ({ r, asked: r.asked, sold: shares[i], dateSold: $('bDate').value })),
-        `${items.length} item${items.length === 1 ? '' : 's'} sold`, () => { $('bApply').disabled = false; $('bApply').textContent = 'Save'; });
+        `${items.length} item${items.length === 1 ? '' : 's'} sold`, () => { $('bApply').disabled = false; $('bApply').textContent = 'Save'; }, () => askAfterSale(items.map((r) => r.key)));
       closeBulk(); setSelect(false);
     });
   const show = () => {
@@ -2771,98 +2789,187 @@ function dataProblems() {
   liveSets().filter((s) => s.state === 'posted' && s.gone.length).forEach((s) => out.push({ id: 'set:' + s.id, title: 'Take a room set off Facebook', detail: `"${s.name}": one of its items is sold.`, fix: 'sets' }));
   return out;
 }
-const allProblems = () => SRV_PROBLEMS.concat(dataProblems());
+const allProblems = () => { const n = syncOpen().length; return (n ? [{ id: 'sync', title: `Facebook check: ${n} to decide`, detail: 'Sold in one place, but not marked in the other.', fix: 'sync' }] : []).concat(SRV_PROBLEMS, dataProblems()); };
 function updBang() {
-  $('bang').classList.toggle('show', allProblems().length + syncList('app').length + syncList('fb').length > 0);
+  $('bang').classList.toggle('show', allProblems().length > 0);
+  drawFbLine();
   if ($('veil5').classList.contains('open')) drawProblems();
 }
 const FIX_SENT = {}; // fixes already started (button shows "Sent")
-// ---- Sold in one place, not in the other. One tap does all of a kind, always after "Are you sure?".
-let SYNC_ASK = '', SYNC_MSG = '', SYNC_BUSY = false;
+// ---- Facebook check: sold in one place, not in the other (v46: its own place, always on the main page). Nothing changes without a question first.
+// ASK = the question on screen: { what: 'mark' | 'skip' | 'sale', list: [[w, x]] }, w = 'app' | 'fb'.
+let ASK = null, SYNC_MSG = '', SYNC_BUSY = false, FB_MORE = false;
 const rowOf = (k) => ROWS.find((r) => r.key === k);
 const syncList = (w) => SYNC[w].filter((x) => { const r = rowOf(x.key); return r && (w === 'app' ? r.sold == null : r.sold != null); });
 const syncCan = (w) => syncList(w).filter((x) => !x.ask && !x.wait);
+const syncOpen = () => syncList('app').map((x) => ['app', x]).concat(syncList('fb').filter((x) => !x.wait).map((x) => ['fb', x])); // waits for a decision
+const syncLog = () => (SYNC.log || []).filter((x) => { const r = rowOf(x.key); return r && r.sold != null; });
+const priceAsk = () => syncLog().filter((x) => { const r = rowOf(x.key); return x.ask && r.sold === x.sold && (r.dateSold || '') === (x.dateSold || ''); });
 const syncYes = (w, n) => w === 'app' ? `Mark ${n} as sold in the app` : `Mark ${n} as sold on Facebook`;
 const syncNote = (x) => x.err ? 'Not done: ' + x.err : x.wait ? 'The Mac is marking it on Facebook now. This can take 10 minutes.' :
   ({ pcs: `This lot had ${x.pcs} packages. Open the item and say how many are sold.`, lots: 'You have several lots with this name. Open the one that was sold.', many: 'Several listings with this name are for sale on Facebook. Mark the right one there yourself.', price: 'No price on Facebook. Open the item and type it.' })[x.ask] || '';
-const syncInfo = (w, x) => `Lot ${esc(x.lot)} · bought ${fmtDate(x.date)} · you paid ${money(x.cost)} · ` + (w === 'app' ? `price on Facebook ${money(x.price || 0)}` : `sold for ${money(x.sold || 0)} on ${fmtDate(x.dateSold)}`);
+const syncInfo = (w, x) => `Lot ${esc(x.lot)} · bought ${fmtDate(x.date)} · you paid ${money(x.cost)} · ` + (w === 'app' ? `price on Facebook ${priceText(x.price || 0)}` : `sold for ${priceText(x.sold || 0)} on ${fmtDate(x.dateSold)}`);
 const syncName = (x) => esc(x.item.length > 90 ? x.item.slice(0, 90) + '…' : x.item);
-const SYNC_T = { app: ['Sold on Facebook, but not in the app', 'You marked these as sold on Facebook. The app still counts them as in stock.'], fb: ['Sold in the app, but still for sale on Facebook', 'These are sold, but people can still see them on Facebook and write to you.'] };
-function drawSync() {
-  const box = $('pSync'), nA = syncCan('app').length, nF = syncCan('fb').length;
+const SYNC_T = { app: ['Sold on Facebook, but not in the app', 'You marked these as sold on Facebook. The app still counts them as in stock.'], fb: ['Sold in the app, but still for sale on Facebook', 'People can still see these on Facebook and write to you.'] };
+const skipId = (w, k) => (w === 'app' ? 'fbsold:' : 'fbactive:') + k;
+
+// The Mac reads the Facebook list every evening soon after 9 PM on the wall (its code says 8, see the notes: 1 h later, Roman's decision).
+function wpg(ms) { const p = {}; new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Winnipeg', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ms)).forEach((x) => { p[x.type] = x.value; }); return { day: `${p.year}-${p.month}-${p.day}`, hour: Number(p.hour) }; }
+const wpgText = (ms) => new Date(ms).toLocaleString('en-US', { timeZone: 'America/Winnipeg', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+function fbNext() {
+  const n = wpg(Date.now());
+  if (SYNC.at && wpg(SYNC.at).day === n.day && wpg(SYNC.at).hour >= 20) return 'tomorrow after 9\u00a0PM';
+  return n.hour < 21 ? 'today after 9\u00a0PM' : n.hour < 23 ? 'tonight, it can start any minute' : 'not done yet tonight. Is the Mac on?';
+}
+const fbLate = () => SYNC.at > 0 && Date.now() - SYNC.at > 30 * 3600000; // an evening was missed
+const fbTimes = () => (SYNC.at ? `Last check: ${wpgText(SYNC.at)}. ` : 'Not checked yet. ') + `Next: ${fbNext()}${/[.?]$/.test(fbNext()) ? '' : '.'}`;
+function drawFbLine() {
+  const b = $('fbLine');
+  if (!b) return;
+  const n = syncOpen().length, p = priceAsk().length, w = syncList('fb').filter((x) => x.wait).length;
+  const say = [n ? `${n} to decide` : '', p ? `${p} price${p > 1 ? 's' : ''} to check` : '', w ? `the Mac is marking ${w}` : ''].filter(Boolean).join(' · ');
+  b.classList.toggle('soon', n > 0 || fbLate());
+  b.innerHTML = `<span><b>Facebook check</b> · ${say || (SYNC.at ? 'all matches' : 'not checked yet')}<small>${fbTimes()}</small></span>`;
+  b.onclick = openFb;
+}
+
+const actBtn = (act, w, k, text, go) => `<button class="chip ${go ? 'go' : ''}" data-act="${act}" data-w="${w}" data-k="${esc(k)}">${text}</button>`;
+function drawFb() {
+  const box = $('fbBody');
+  $('fbMeta').textContent = ASK || SYNC_BUSY ? '' : fbTimes();
+  $('fbClose').hidden = !!ASK;
+  if (SYNC_BUSY) { box.innerHTML = '<div class="sync"><h4>Working…</h4><p>This takes a few seconds.</p></div>'; return; }
+  if (ASK) return drawAsk(box);
   const msg = SYNC_MSG ? `<div class="syncmsg">${esc(SYNC_MSG)}</div>` : '';
-  if (SYNC_BUSY) { box.innerHTML = '<div class="sync"><h4>Working…</h4><p>This takes a few seconds.</p></div>'; return true; }
-  if (SYNC_ASK) {
-    const kinds = SYNC_ASK === 'both' ? ['app', 'fb'] : [SYNC_ASK], use = kinds.filter((w) => syncCan(w).length), shown = {};
-    if (use.length) {
-      const say = { app: 'These will be marked as sold <b>in the app</b>, with the price from Facebook. Sold for a different price? Open the item afterwards and change it.', fb: 'These will be marked as sold <b>on Facebook</b>. Your Mac does it within about 10 minutes, if it is on and awake.' };
-      box.innerHTML = `<div class="sync"><h4>Are you sure?</h4>` + use.map((w) => { shown[w] = syncCan(w); return `<p>${say[w]}</p>` + shown[w].map((x) => `<label class="srow tick"><input type="checkbox" checked data-tick="${esc(x.key)}"><span><b>${syncName(x)}</b><div class="pd">Lot ${esc(x.lot)}${w === 'app' ? ` · sold for ${money(x.price)} · ${fmtDate(x.day)}` : ''}</div></span></label>`).join(''); }).join('') +
-        '<p>Untick what you want to leave as it is. The app then stops asking about it.</p>' +
-        `<div class="btnrow"><button class="chip go" id="syYes"></button><button class="chip" id="syNo">No, go back</button></div></div>`;
-      $('syNo').onclick = () => { SYNC_ASK = ''; drawProblems(); };
-      const off = () => new Set([...box.querySelectorAll('[data-tick]')].filter((i) => !i.checked).map((i) => i.dataset.tick));
-      const label = () => { const o = off(), n = (w) => (shown[w] || []).filter((x) => !o.has(x.key)).length, a = n('app'), f = n('fb');
-        $('syYes').textContent = a && f ? `Yes, mark ${a} in the app and ${f} on Facebook` : a || f ? 'Yes, ' + syncYes(a ? 'app' : 'fb', a || f).replace(/^M/, 'm') : 'Yes, leave all as they are'; };
-      box.querySelectorAll('[data-tick]').forEach((i) => i.onchange = label); label();
-      $('syYes').onclick = () => {
-        const o = off(), leave = [], use2 = {};
-        Object.keys(shown).forEach((w) => { const go = shown[w].filter((x) => !o.has(x.key)); if (go.length) use2[w] = go; shown[w].filter((x) => o.has(x.key)).forEach((x) => leave.push([w, x.key])); });
-        SYNC_BUSY = true; drawProblems(); leaveSync(leave, (said) => doSync(use2, said));
-      };
-      return true;
-    }
-    SYNC_ASK = ''; SYNC_MSG = SYNC_MSG || 'Nothing left to do here: this is already done.';
-    return drawSync();
+  const row = (w, x) => `<div class="srow"><b>${syncName(x)}</b><div class="pd">${syncInfo(w, x)}</div>${syncNote(x) ? `<div class="note2">${esc(syncNote(x))}</div>` : x.auto ? `<div class="note2">If you do nothing, it is marked by itself on ${fmtDate(x.auto)} in the evening.</div>` : ''}
+    <div class="btnrow">${x.wait ? actBtn('skip', w, x.key, 'Stop') : (x.ask ? (x.ask === 'many' ? '' : actBtn('open', w, x.key, 'Open item')) : actBtn('mark', w, x.key, w === 'app' ? `Mark as sold for ${priceText(x.price)}` : 'Mark as sold on Facebook', 1) + (w === 'app' ? actBtn('other', w, x.key, 'Other price') : '')) + actBtn('skip', w, x.key, 'Skip')}</div></div>`;
+  const part = (w) => { const l = syncList(w); return !l.length ? '' : `<div class="sync"><h4>${SYNC_T[w][0]} (${l.length})</h4><p>${SYNC_T[w][1]}${w === 'fb' && !SYNC.worked && syncCan('fb').length ? ' Not marked by itself yet: press the button once. When that has worked, the app does it after a day too.' : ''}</p>${l.map((x) => row(w, x)).join('')}</div>`; };
+  const can = syncCan('app').length + syncCan('fb').length, open = syncOpen().length, ask = priceAsk(), known = new Set(ask.map((x) => x.key));
+  const all = (can > 1 ? `<button class="chip go" data-act="markall">Mark all ${can} as sold</button>` : '') + (open > 1 ? `<button class="chip" data-act="skipall">Skip all ${open}</button>` : '');
+  const prices = !ask.length ? '' : `<div class="sync"><h4>Is the price right? (${ask.length})</h4><p>Marked as sold by itself, with the price and day from Facebook.</p>` +
+    ask.map((x) => `<div class="srow"><b>${syncName(x)}</b><div class="pd">Lot ${esc(x.lot)} · sold for ${priceText(x.sold)}${x.dateSold ? ' on ' + fmtDate(x.dateSold) : ''}</div><div class="btnrow">${actBtn('priceok', 'app', x.key, `Yes, ${priceText(x.sold)}`, 1)}${actBtn('open', 'app', x.key, 'Change')}${actBtn('unsell', 'app', x.key, 'Not sold')}</div></div>`).join('') +
+    (ask.length > 1 ? '<div class="btnrow"><button class="chip" data-act="priceall">All prices are right</button></div>' : '') + '</div>';
+  const done = syncLog().filter((x) => !(x.w === 'app' && known.has(x.key)) && x.at), skip = (SYNC.skip || []).filter((x) => { const r = rowOf(x.key); return r && (x.w === 'app' ? r.sold == null : r.sold != null); });
+  const did = (x) => x.w === 'app' ? `Marked as sold by itself, now ${priceText(rowOf(x.key).sold)}` : x.how === 'gone' ? 'Not found for sale on Facebook. It is marked already or has another name there, please look.' : 'Marked as sold on Facebook' + (x.self ? ' by itself' : '');
+  const doneBox = !done.length ? '' : `<div class="sync"><h4>Done</h4>` + done.slice(0, FB_MORE ? 99 : 4).map((x) => `<div class="srow"><b>${syncName(x)}</b><div class="pd">Lot ${esc(x.lot)} · ${wpgText(x.at)}</div><div class="note2">${did(x)}</div>${x.w === 'app' ? `<div class="btnrow">${actBtn('unsell', 'app', x.key, 'Not sold')}</div>` : ''}</div>`).join('') +
+    (done.length > 4 && !FB_MORE ? `<div class="btnrow"><button class="chip" data-act="more">Show all ${done.length}</button></div>` : '') + '</div>';
+  const skipBox = !skip.length ? '' : `<div class="sync"><h4>Skipped (${skip.length})</h4>` + skip.map((x) => `<div class="srow"><b>${syncName(x)}</b><div class="pd">Lot ${esc(x.lot)} · ${x.w === 'app' ? 'stays in stock in the app' : 'stays for sale on Facebook'}</div><div class="btnrow">${actBtn('unskip', x.w, x.key, 'Ask again')}</div></div>`).join('') + '</div>';
+  const left = part('app') + part('fb') + (all ? `<div class="sync"><div class="btnrow">${all}</div></div>` : ''), right = prices + doneBox + skipBox;
+  box.innerHTML = msg + `<div class="${right ? 'fbgrid' : ''}"><div>${left || `<div class="sync"><h4>${SYNC.at ? 'The app and Facebook match' : 'Not compared with Facebook yet'}</h4><p>Nothing to decide.</p></div>`}</div>${right ? `<div>${right}</div>` : ''}</div>`;
+  box.querySelectorAll('[data-act]').forEach((b) => b.onclick = () => fbAct(b.dataset.act, b.dataset.w, b.dataset.k));
+}
+function fbAct(act, w, k) {
+  const x = k && SYNC[w] && SYNC[w].find((y) => y.key === k);
+  if (act === 'mark') return x && ask('mark', [[w, x]]);
+  if (act === 'markall') return ask('mark', syncOpen().filter(([, y]) => !y.ask));
+  if (act === 'skip') return skipNow([[w, k]]);
+  if (act === 'skipall') return skipNow(syncOpen().map(([v, y]) => [v, y.key]));
+  if (act === 'unskip') return skipNow([[w, k]], true);
+  if (act === 'more') { FB_MORE = true; return drawFb(); }
+  if (act === 'open') { closeFb(); return openEdit(k); }
+  if (act === 'other') { closeFb(); openEdit(k); $('eSold').value = ''; $('eDate').value = x.day; howMany(); updatePreview(); showUnsaved(); $('eSold').focus(); return; }
+  if (act === 'priceok') return priceOk([k]);
+  if (act === 'priceall') return priceOk(priceAsk().map((y) => y.key));
+  if (act === 'unsell') {
+    const r = rowOf(k);
+    if (!confirm('It is NOT sold?\n\nThe price sold and the date are cleared, and it is in stock again. It is not marked by itself again.')) return;
+    SYNC_BUSY = true; drawFb();
+    sendRows([{ key: k, asked: r.asked, sold: '', dateSold: '', exact: true }], () => fbCall('syncSkip', [[skipId('app', k)]], () => toast('In stock again')), () => { SYNC_BUSY = false; drawFb(); });
   }
-  const part = (w) => { const l = syncList(w), n = syncCan(w).length; return !l.length ? '' : `<div class="sync"><h4>${SYNC_T[w][0]} (${l.length})</h4><p>${SYNC_T[w][1]}</p>` +
-    l.map((x) => `<div class="srow"><b>${syncName(x)}</b><div class="pd">${syncInfo(w, x)}</div>${syncNote(x) ? `<div class="note2">${esc(syncNote(x))}</div>` : x.auto ? `<div class="note2">If you do nothing, this is marked by itself on ${fmtDate(x.auto)} in the evening.</div>` : ''}
-      <div class="btnrow"><button class="chip" data-syopen="${esc(x.key)}">Open item</button>${x.wait ? '' : `<button class="chip" data-syleave="${esc(x.key)}" data-w="${w}">${w === 'app' ? 'It is not sold' : 'Keep it on Facebook'}</button>`}</div></div>`).join('') +
-    (n ? `<button class="chip go" data-sy="${w}">${syncYes(w, n)}</button>` : '') + '</div>'; };
-  box.innerHTML = msg + part('app') + part('fb') + (nA && nF ? `<div class="sync"><button class="chip go" data-sy="both">Do both: ${nA} in the app and ${nF} on Facebook</button></div>` : '');
-  box.querySelectorAll('[data-sy]').forEach((b) => b.onclick = () => askSync(b.dataset.sy));
-  box.querySelectorAll('[data-syopen]').forEach((b) => b.onclick = () => { closeProblems(); openEdit(b.dataset.syopen); });
-  box.querySelectorAll('[data-syleave]').forEach((b) => b.onclick = () => {
-    const w = b.dataset.w, k = b.dataset.syleave;
-    if (!confirm(w === 'app' ? 'It is NOT sold?\n\nThe app keeps it in stock and stops asking about it.' : 'Keep it for sale on Facebook?\n\nThe app stops asking about it.')) return;
-    b.disabled = true;
-    google.script.run.withSuccessHandler(() => { SYNC[w] = SYNC[w].filter((x) => x.key !== k); updBang(); })
-      .withFailureHandler((e) => { b.disabled = false; alert('Not saved: ' + e.message); }).fixProblem(KEY, leaveId(w, k));
-  });
-  return false;
 }
-function askSync(w) { SYNC_ASK = w; SYNC_MSG = ''; if (!$('veil5').classList.contains('open')) openProblems(); else drawProblems(); $('veil5').querySelector('.sheet').scrollTop = 0; }
+// One server call of this window; every answer brings the fresh lists.
+function fbCall(fn, args, ok) {
+  SYNC_BUSY = true; drawFb();
+  google.script.run.withSuccessHandler((r) => { SYNC_BUSY = false; if (r && r.sync) SYNC = r.sync; SYNC_MSG = ''; updBang(); if (ok) ok(r); drawFb(); })
+    .withFailureHandler((e) => { SYNC_BUSY = false; ASK = null; SYNC_MSG = 'Nothing was changed. ' + e.message; drawFb(); })[fn](KEY, ...args);
+}
+function skipNow(list, undo) { // list: [[w, key]]
+  const ids = list.map(([w, k]) => skipId(w, k));
+  if (!ids.length) return;
+  ASK = null;
+  fbCall('syncSkip', [ids, undo ? 1 : ''], () => undo ? toast('It asks again') : toast(ids.length > 1 ? `${ids.length} skipped` : 'Skipped', () => skipNow(list, true)));
+}
+const priceOk = (keys) => fbCall('syncPriceOk', [keys], () => toast('Saved'));
+
+function ask(what, list) { SYNC_MSG = ''; ASK = list.length ? { what, list } : null; if (!ASK) SYNC_MSG = 'Nothing left to do here: this is already done.'; openFb(); }
+function drawAsk(box) {
+  const { what, list } = ASK, one = list.length === 1;
+  const kinds = ['app', 'fb'].filter((w) => list.some((l) => l[0] === w));
+  const say = what === 'sale' ? { fb: 'You just marked ' + (one ? 'this' : 'these') + ' as sold in the app. The app has ' + (one ? 'it' : 'them') + ' as published on Facebook. Your Mac does it within about 10 minutes, if it is on and awake.' }
+    : what === 'skip' ? { app: 'Stays in stock in the app. You are not asked about it again.', fb: 'Stays for sale on Facebook. You are not asked about it again.' }
+    : { app: 'Marked as sold <b>in the app</b>, with the price from Facebook.', fb: 'Marked as sold <b>on Facebook</b>. Your Mac does it within about 10 minutes, if it is on and awake.' };
+  const line = (w, x) => `Lot ${esc(x.lot)}${w === 'app' && what === 'mark' ? ` · sold for ${priceText(x.price)} · ${fmtDate(x.day)}` : w === 'fb' && x.sold != null ? ` · sold for ${priceText(x.sold)}` : ''}`;
+  box.innerHTML = `<div class="sync"><h4>${what === 'sale' ? 'Also mark ' + (one ? 'it' : 'them') + ' as sold on Facebook?' : what === 'skip' ? 'Skip ' + (one ? 'this item' : 'these items') + '?' : 'Are you sure?'}</h4>` +
+    kinds.map((w) => `<p>${say[w]}</p>` + list.filter((l) => l[0] === w).map(([, x]) => one ? `<div class="srow"><b>${syncName(x)}</b><div class="pd">${line(w, x)}</div></div>`
+      : `<label class="srow tick"><input type="checkbox" checked data-tick="${w}:${esc(x.key)}"><span><b>${syncName(x)}</b><div class="pd">${line(w, x)}</div></span></label>`).join('')).join('') +
+    (one ? '' : `<p>Untick what you want to leave out.</p>`) +
+    `<div class="btnrow"><button class="chip go" id="syYes"></button><button class="chip" id="syNo">${what === 'sale' ? 'Not now' : 'No, go back'}</button></div>${what === 'sale' ? '<p>Not now = the evening check asks you again.</p>' : ''}</div>`;
+  const off = () => new Set([...box.querySelectorAll('[data-tick]')].filter((i) => !i.checked).map((i) => i.dataset.tick));
+  const use = () => { const o = off(); return list.filter(([w, x]) => !o.has(w + ':' + x.key)); };
+  const label = () => {
+    const u = use(), a = u.filter((l) => l[0] === 'app').length, f = u.length - a, b = $('syYes');
+    b.disabled = !u.length;
+    b.textContent = !u.length ? 'Nothing ticked' : what === 'skip' ? 'Yes, skip' + (one ? '' : ' ' + u.length) : what === 'sale' ? 'Yes, mark ' + (one ? 'it' : u.length) + ' on Facebook'
+      : a && f ? `Yes, mark ${a} in the app and ${f} on Facebook` : 'Yes, ' + syncYes(a ? 'app' : 'fb', a || f).replace(/^Mark 1 /, 'Mark it ').replace(/^M/, 'm');
+  };
+  box.querySelectorAll('[data-tick]').forEach((i) => i.onchange = label); label();
+  $('syNo').onclick = () => { ASK = null; if (what === 'sale') closeFb(); else drawFb(); };
+  $('syYes').onclick = () => {
+    const u = use();
+    if (what === 'skip') return skipNow(u.map(([w, x]) => [w, x.key]));
+    ASK = null;
+    if (what === 'sale') return fbCall('fbMarkSold', [u.map(([, x]) => x.key), 1], (r) => {
+      const no = Object.keys((r && r.not) || {});
+      if (!no.length) { closeFb(); toast(u.length > 1 ? `The Mac is marking ${r.queued} on Facebook` : 'The Mac is marking it on Facebook'); watchFb(); return; }
+      SYNC_MSG = (r.queued ? `The Mac is marking ${r.queued} on Facebook. ` : '') + no.map((k) => `Lot ${rowOf(k).lot}: ` + (r.not[k] === 'lots' ? 'another lot in stock uses the same Facebook name, so please mark the right one there yourself.' : 'the app has no Facebook name for it, so please mark it there yourself.')).join(' ');
+    });
+    doSync({ app: u.filter((l) => l[0] === 'app').map((l) => l[1]), fb: u.filter((l) => l[0] === 'fb').map((l) => l[1]) });
+  };
+}
 // Only the items that were on the screen when Yes was pressed. Done twice = nothing changes (the server compares first).
-const leaveId = (w, k) => 'ok:' + (w === 'app' ? 'fbsold:' : 'fbactive:') + k;
-function leaveSync(list, next, n = 0) { // one after the other, then the rest
-  if (!list.length) return next(n ? [`${n} left as ${n > 1 ? 'they are' : 'it is'}.`] : []);
-  const [w, k] = list[0];
-  google.script.run.withSuccessHandler(() => { SYNC[w] = SYNC[w].filter((x) => x.key !== k); leaveSync(list.slice(1), next, n + 1); })
-    .withFailureHandler((e) => { SYNC_BUSY = false; SYNC_ASK = ''; SYNC_MSG = 'Nothing was marked. ' + e.message; drawProblems(); }).fixProblem(KEY, leaveId(w, k));
-}
-function doSync(shown, said) {
-  const end = () => { SYNC_ASK = ''; SYNC_BUSY = false; SYNC_MSG = said.join(' '); updBang(); drawProblems(); $('veil5').querySelector('.sheet').scrollTop = 0; };
+function doSync(shown) {
+  const said = [], end = () => { SYNC_BUSY = false; SYNC_MSG = said.join(' '); updBang(); drawFb(); $('veil8').querySelector('.sheet').scrollTop = 0; watchFb(); };
   const fb = () => {
-    if (!shown.fb) return end();
-    google.script.run.withSuccessHandler((r) => { SYNC.fb = r.sync.fb; said.push(r.queued ? `The Mac is marking ${r.queued} as sold on Facebook.` : 'Facebook: already done.'); end(); })
+    if (!shown.fb.length) return end();
+    google.script.run.withSuccessHandler((r) => { SYNC = r.sync; said.push(r.queued ? `The Mac is marking ${r.queued} as sold on Facebook.` : 'Facebook: already done.'); end(); })
       .withFailureHandler((e) => { said.push('Facebook: not done. ' + e.message); end(); }).fbMarkSold(KEY, shown.fb.map((x) => x.key));
   };
-  if (!shown.app) return fb();
+  SYNC_BUSY = true; drawFb();
+  if (!shown.app.length) return fb();
   const ch = shown.app.map((x) => ({ x, r: rowOf(x.key) })).filter(({ r }) => r && r.sold == null).map(({ x, r }) => ({ r, asked: r.asked, sold: x.price, dateSold: x.day }));
   if (!ch.length) { said.push('App: already done.'); return fb(); }
-  const before = ch.length;
-  saveRows(ch, before + ' sold', () => { said.push('App: not done.'); fb(); }, () => { said.push(`${before} marked as sold in the app.`); fb(); });
+  const n = ch.length;
+  saveRows(ch, n + ' sold', () => { said.push('App: not done.'); fb(); }, () => { said.push(`${n} marked as sold in the app.`); fb(); });
 }
-// A button in the weekly email opens the page with #…&do=app / fb / both: show the question, once.
+// Right after a sale: the listing is still on Facebook (outlined f), so offer to mark it there too. Older server: no question.
+function askAfterSale(keys) {
+  if (!SYNC.log) return;
+  const l = keys.map(rowOf).filter((r) => r && r.sold != null && FB[r.key] === 'l' && !SYNC.fb.some((x) => x.key === r.key && x.wait));
+  if (l.length) ask('sale', l.map((r) => ['fb', { key: r.key, item: r.item, lot: r.lot, sold: r.sold }]));
+}
+function openFb() {
+  const sh = $('veil8').querySelector('.sheet');
+  if (!$('veil8').classList.contains('open')) { sh.classList.remove('info-open'); FB_MORE = false; $('veil8').classList.add('open'); }
+  drawFb(); sh.scrollTop = 0;
+}
+function closeFb() { ASK = null; SYNC_MSG = ''; $('veil8').classList.remove('open'); }
+$('fbClose').onclick = closeFb;
+$('veil8').onclick = (e) => { if (e.target.id === 'veil8' && !SYNC_BUSY) closeFb(); };
+// A button in an email opens the page with #…&do=…&i=item: show the question, once. Opening the link changes nothing.
 function emailButton() {
-  const m = location.hash.match(/&do=(app|fb|both)\b/);
-  if (!m) return;
-  try { history.replaceState(null, '', location.pathname + location.hash.replace(/&do=\w+/, '')); } catch (e) {}
-  askSync(m[1]);
+  const p = new URLSearchParams(location.hash.slice(1)), act = p.get('do') || '', key = p.get('i');
+  if (!act) return;
+  try { history.replaceState(null, '', location.pathname + location.hash.replace(/&(do|i)=[^&]*/g, '')); } catch (e) {}
+  const m = act.match(/^(mark|skip)(app|fb)$/), of = (w) => syncList(w).filter((x) => !x.wait && x.key === key).map((x) => [w, x]);
+  if (m) return ask(m[1], m[1] === 'mark' ? of(m[2]).filter(([, x]) => !x.ask) : of(m[2]));
+  if (act === 'skipall') return ask('skip', syncOpen());
+  if (/^(app|fb|both)$/.test(act)) return ask('mark', syncOpen().filter(([w, x]) => !x.ask && (act === 'both' || act === w)));
+  if (act === 'open') { closeFb(); openFb(); }
 }
-window.addEventListener('hashchange', () => { if (/&do=/.test(location.hash)) load(); }); // the page was already open
+window.addEventListener('hashchange', () => { if (/&do=/.test(location.hash)) { document.querySelectorAll('.veil.open').forEach((v) => { if (v.id === 'veil') closeEdit(); else v.classList.remove('open'); }); load(); } }); // the page was already open
 function drawProblems() {
-  const asking = drawSync(), list = asking ? [] : allProblems(), nSync = syncList('app').length + syncList('fb').length;
-  $('pMeta').textContent = asking ? '' : list.length + nSync ? `${list.length + nSync} unresolved · as of ${new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}` : 'Nothing unresolved right now.';
+  const list = allProblems();
+  $('pMeta').textContent = list.length ? `${list.length} unresolved · as of ${new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}` : 'Nothing unresolved right now.';
   $('pBody').innerHTML = list.map((p, i) => `<div class="prob"><div class="pn">${i + 1}.</div>
       <div class="pt"><b>${esc(p.title)}</b><div class="pd">${esc(p.detail || '')}</div>${FIX_SENT[p.id] ? `<div class="note2">${esc(FIX_SENT[p.id])}</div>` : ''}</div>
       <button class="chip" data-i="${i}" ${FIX_SENT[p.id] && p.fix !== 'claude' ? 'disabled' : ''}>Fix</button>${p.ok ? `<button class="chip okb" data-ok="${i}">${esc(p.ok)}</button>` : ''}</div>`).join('');
@@ -2875,7 +2982,7 @@ function openProblems() {
   $('veil5').classList.add('open');
   $('veil5').querySelector('.sheet').scrollTop = 0;
 }
-const closeProblems = () => { SYNC_ASK = SYNC_MSG = ''; $('veil5').classList.remove('open'); };
+const closeProblems = () => { $('veil5').classList.remove('open'); };
 $('bang').onclick = openProblems;
 $('pClose').onclick = closeProblems;
 $('veil5').onclick = (e) => { if (e.target.id === 'veil5') closeProblems(); };
@@ -2894,6 +3001,7 @@ function fixIt(p, btn) {
     el.scrollIntoView({ block: 'center' });
     return;
   }
+  if (p.fix === 'sync') { closeProblems(); return openFb(); }
   if (p.fix === 'sets') { closeProblems(); openBig('veil7', drawSets); return; }
   if (p.fix === 'list') { closeProblems(); showKeys(p.keys, p.label, p.test); return; }
   if (p.fix === 'claude') {
