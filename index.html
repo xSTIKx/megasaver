@@ -112,7 +112,7 @@
   .lst-none { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 13.5px; color: var(--muted); }
   .lst-none span { flex: 1; }
   .lst-none .chip { flex: none; padding: 6px 14px; white-space: nowrap; color: var(--gold-soft); border-color: var(--gold); }
-  .lst-none .chip, #lPub { min-height: 44px; }
+  .lst-none .chip, #lPub, #lNotFb { min-height: 44px; }
   .lst-wait { font-size: 12.5px; color: var(--amber); margin: 8px 0 2px; }
   .btns { display: flex; gap: 10px; margin-top: 18px; }
   .btn { flex: 1; font: 700 14px var(--sans); padding: 13px; border-radius: 12px; cursor: pointer; border: 1px solid var(--line-strong); background: transparent; color: var(--text); }
@@ -700,7 +700,7 @@
 
 <script>
 (function () {
-  const BUILD = '20261229155312';
+  const BUILD = '20270101161135';
   async function check() {
     try {
       const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
@@ -2243,13 +2243,54 @@ function fbBlock(r, l) {
   const pub = r.sold == null && st !== 'l' && st !== 'q' ? '<button class="chip" id="lPub">Published</button>' : '';
   if (!st) return `<div class="lst-btns"><button class="chip" id="lMac">Fill on Mac</button>${pub}</div>`;
   const f = l.fb || {};
+  if (st === 'l') FB_DRAFTED[r.key] = /Saved as draft/.test(f.detail || ''); // the Mac made a draft before it was marked Published
   const text = st === 'q' ? 'Waiting for the Mac (about a minute when it is on)'
     : st === 'l' ? 'On Facebook' + (f.when ? ' since ' + esc(f.when.replace(/, 12:00 AM$/, '')) : '')
-    : st === 'd' ? 'Facebook draft saved' + (f.when ? ' ' + esc(f.when) : '')
+    : st === 'd' ? 'No draft on Facebook? Make a new one.'
     : 'Facebook draft failed' + (f.when ? ' ' + esc(f.when) : '') + (f.detail ? ': ' + esc(f.detail) : '');
   return `<div class="lst-fbrow">${fbBadge(r.key, 'button')}<span class="lst-fb ${st === 'p' ? 'neg' : ''}">${{ q: 'Draft on its way', d: 'Draft saved', l: 'Published', p: 'Draft failed' }[st]}</span></div>
-    ${pub ? `<div class="lst-btns">${pub}</div>` : ''}
+    ${pub ? `<div class="lst-btns">${pub}</div>` : ''}${notOnFb(r)}
     ${FB_OPEN ? `<div class="lst-fbopen"><div class="lst-fb ${st === 'p' ? 'neg' : ''}">${text}</div>${st === 'q' || st === 'l' ? '' : '<button class="chip" id="lMac">Draft again</button>'}</div>` : ''}`;
+}
+
+// "Not on Facebook": takes Published back (Jan 1, lot 1535: one Facebook listing had marked three lots with the same name).
+const FB_DRAFTED = {};
+function notOnFb(r) {
+  if (r.sold != null || FB[r.key] !== 'l') return '';
+  const on = (FB_NOW || []).filter((x) => (x.k || []).includes(r.key)), ks = new Set(on.flatMap((x) => x.k));
+  const lots = ROWS.filter((x) => ks.has(x.key) && x.sold == null && FB[x.key] === 'l');
+  const few = on.length && lots.length > on.length && !r.same;
+  return `${few ? `<div class="lst-fb" style="margin-top:8px">${on.length} listing${on.length > 1 ? 's' : ''} on Facebook, ${lots.length} lots marked Published</div>` : ''}
+    <div class="lst-btns"><button class="chip" id="lNotFb">Not on Facebook</button></div>`;
+}
+function wireNotFb(r) {
+  const b = $('lNotFb');
+  if (b) b.onclick = () => {
+    const was = { asked: r.asked, drafted: FB_DRAFTED[r.key] }, typed = num($('eAsked').value.trim()) !== r.asked;
+    // joined lots share one price: it stays while another of them is on Facebook
+    const keep = sameLeft(r).some((x) => x !== r && FB[x.key] === 'l');
+    const send = (asked, undo, ok) => {
+      const fail = (msg) => { if (b.isConnected) { b.disabled = false; b.textContent = 'Not on Facebook'; } if (msg) alert('Not saved: ' + msg); };
+      google.script.run.withSuccessHandler((res) => {
+        if (res.conflict) { fail(); return tookOver(r, res); }
+        takeLinked(res.linked); delete res.linked;
+        Object.assign(r, res); ok();
+        // kept, not loaded again: the window stays where it is, with the next button under the finger
+        if (LISTINGS[r.key]) LISTINGS[r.key].fb = undo === 'none' ? null : { detail: was.drafted ? 'Saved as draft' : '' };
+        if (EDIT === r && $('veil').classList.contains('open')) {
+          if (!typed) $('eAsked').value = r.asked != null ? r.asked : '';
+          EDIT_BASE = JSON.stringify(baseOf(r)); lotSum(); updatePreview(); showUnsaved(); showListing(r);
+        }
+        rerender();
+      }).withFailureHandler((e) => fail(e.message)).fbPublished(KEY, r.key, asked == null ? '' : asked, undo, baseOf(r));
+    };
+    b.disabled = true; b.textContent = 'Saving…';
+    send(keep ? was.asked : null, was.drafted ? 'd' : 'none', () => {
+      if (was.drafted) { FB[r.key] = 'd'; FB_OPEN = true; } else delete FB[r.key]; // "Draft again" or "Fill on Mac" is there right away
+      toast(keep || was.asked == null ? 'Not on Facebook' : 'Not on Facebook, price ' + priceText(was.asked) + ' removed',
+        () => send(was.asked, '', () => { FB[r.key] = 'l'; toast('Undone'); }));
+    });
+  };
 }
 
 // "Published": this lot is on Facebook now, with this asking price. Works without a description too (Dec 28, lot 1299).
@@ -2285,8 +2326,8 @@ function showListing(r) {
       box.innerHTML = `<div class="lst-h">Listing</div>` + (l && l.lookingUp
         ? `<div class="lst-wait">Writing it… the Mac is looking it up on Mega Savers (about a minute when it is on)</div>`
         : `<div class="lst-none"><span>${st === 'l' ? 'Published, no description here' : twin ? `Same item as lot ${esc(twin.lot)}, which is on Facebook` : 'No description yet'}</span><button class="chip" id="lMake">Make it now</button></div>`) +
-        (r.sold == null && st !== 'l' && st !== 'q' ? '<div class="lst-btns"><button class="chip" id="lPub">Published</button></div>' : '');
-      wirePub(r, l || {});
+        (r.sold == null && st !== 'l' && st !== 'q' ? '<div class="lst-btns"><button class="chip" id="lPub">Published</button></div>' : '') + notOnFb(r);
+      wirePub(r, l || {}); wireNotFb(r);
       const mk = document.getElementById('lMake');
       if (mk) mk.onclick = () => {
         mk.disabled = true; mk.textContent = 'Writing…';
@@ -2337,7 +2378,7 @@ function showListing(r) {
     });
     const fbf = box.querySelector('.lst-fbrow [data-fb]');
     if (fbf) fbf.onclick = () => { FB_OPEN = !FB_OPEN; draw(l); };
-    wirePub(r, l);
+    wirePub(r, l); wireNotFb(r);
     const mac = document.getElementById('lMac');
     if (mac) mac.onclick = () => {
       const label = mac.textContent;
